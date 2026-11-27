@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import 'firebase_options.dart';
+
+import 'screens/login_screen.dart';
+import 'screens/admin/admin_login_screen.dart';
+import 'screens/admin/admin_dashboard.dart';
+
+import 'screens/auth_gate.dart';
+
+// THEME IMPORTS
+import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // INITIALIZE FIREBASE
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // LOAD SAVED THEME
+  await ThemeController.loadTheme();
+
+  // LISTEN FOR FOREGROUND FCM MESSAGES
+  FirebaseMessaging.onMessage.listen(
+        (RemoteMessage message) {
+      debugPrint(
+        'Acadease FCM message received: '
+            '${message.data['type'] ?? 'unknown'}',
+      );
+    },
+  );
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.themeMode,
+
+      builder: (context, currentTheme, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+
+          title: 'Acadease',
+
+          // GLOBAL APP THEMES
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: currentTheme,
+
+          // DEFAULT SCREEN: STUDENT LOGIN
+          initialRoute: '/',
+
+          routes: {
+            '/': (context) => const AuthGate(),
+
+            '/admin/login': (context) =>
+            const AdminLoginScreen(),
+
+            '/admin/dashboard': (context) =>
+            const AdminDashboard(),
+          },
+
+          // UNKNOWN ROUTES RETURN TO STUDENT LOGIN
+          onUnknownRoute: (settings) {
+            return MaterialPageRoute(
+              builder: (context) =>
+              const LoginScreen(),
+            );
+          },
+        );
+      },
+    );
+  }
+}

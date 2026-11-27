@@ -1,0 +1,689 @@
+import 'package:flutter/material.dart';
+import 'request_service_screen.dart';
+
+class ServicesScreen extends StatefulWidget {
+  const ServicesScreen({super.key});
+
+  @override
+  State<ServicesScreen> createState() =>
+      _ServicesScreenState();
+}
+
+class _ServicesScreenState extends State<ServicesScreen> {
+
+  // ================= COLORS =================
+
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
+  ColorScheme get scheme => Theme.of(context).colorScheme;
+  Color get navy => scheme.onSurface;
+  Color get blue => isDark ? scheme.primary : const Color(0xFF2857D9);
+  Color get muted => scheme.onSurfaceVariant;
+  Color get borderColor => scheme.outline;
+  Color get background => isDark
+      ? Theme.of(context).scaffoldBackgroundColor
+      : const Color(0xFFF7F9FC);
+  Color get cardBackground => scheme.surface;
+  Color get lightBlue => isDark
+      ? const Color(0xFF253B60)
+      : const Color(0xFFEAF1FF);
+  Color get selectedText => scheme.onPrimary;
+
+  static const LinearGradient primaryGradient = LinearGradient(
+    colors: [
+      Color(0xFF2857D9),
+      Color(0xFF559BFF),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  // ================= SEARCH AND CATEGORY =================
+
+  String searchQuery = '';
+  String selectedCategory = 'All';
+
+  // ================= SERVICE DATA =================
+
+  final List<Map<String, String>> services = [
+    {
+      'title': 'Certificate of Enrollment',
+      'description': 'Proof of current enrollment',
+      'category': 'Certificates',
+    },
+    {
+      'title': 'Transcript of Records (TOR)',
+      'description': 'Official academic history',
+      'category': 'Records',
+    },
+    {
+      'title': 'Good Moral Certificate',
+      'description': 'Character certification',
+      'category': 'Certificates',
+    },
+    {
+      'title': 'Registration Form',
+      'description': 'When student enrolled (OVRF)',
+      'category': 'Records',
+    },
+    {
+      'title': 'Certified True Copy of Documents',
+      'description': 'For currently enrolled students',
+      'category': 'Certificates',
+    },
+    {
+      'title': 'Request for Student Records',
+      'description': 'Other student record copies',
+      'category': 'Records',
+    },
+    {
+      'title': 'Statement of Grades (SOG)',
+      'description': 'Student SOG copy',
+      'category': 'Records',
+    },
+    {
+      'title': 'Certificate of Graduation',
+      'description': 'For students who do not have a diploma',
+      'category': 'Certificates',
+    },
+    {
+      'title': 'Diploma',
+      'description': 'Student diploma request',
+      'category': 'Certificates',
+    },
+    {
+      'title': 'Other Registrar Concerns',
+      'description': 'Get guidance from the registrar',
+      'category': 'Support',
+    },
+  ];
+
+  // ================= FILTER SERVICES =================
+
+  List<Map<String, String>> get filteredServices {
+    final query = searchQuery.trim().toLowerCase();
+
+    return services.where((service) {
+      final matchesSearch =
+          service['title']!.toLowerCase().contains(query) ||
+              service['description']!.toLowerCase().contains(query);
+
+      final matchesCategory =
+          selectedCategory == 'All' ||
+              service['category'] == selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    }).toList();
+  }
+
+  // ================= OPEN SERVICE REQUEST FORM =================
+
+  Future<void> openRequestService(String serviceTitle) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RequestServiceScreen(
+          selectedService: serviceTitle,
+        ),
+      ),
+    );
+  }
+
+  // ================= MOBILE NAVY HEADER =================
+
+  Widget mobileHeader() {
+    final canGoBack = Navigator.canPop(context);
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: primaryGradient,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 22,
+        vertical: 22,
+      ),
+      child: Row(
+        children: [
+          if (canGoBack) ...[
+            IconButton(
+              tooltip: 'Back',
+              onPressed: () => Navigator.maybePop(context),
+              icon: Icon(
+                Icons.arrow_back,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+
+          const Expanded(
+            child: Text(
+              'Registrar Services',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================= CATEGORY BUTTON =================
+
+  Widget categoryButton(
+      String category,
+      bool isDesktop,
+      ) {
+    final isSelected = selectedCategory == category;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(category),
+        selected: isSelected,
+        onSelected: (_) {
+          setState(() {
+            selectedCategory = category;
+          });
+        },
+        selectedColor: blue,
+        backgroundColor: cardBackground,
+        showCheckmark: false,
+        padding: EdgeInsets.symmetric(
+          horizontal: isDesktop ? 10 : 8,
+          vertical: isDesktop ? 7 : 6,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            isDesktop ? 12 : 16,
+          ),
+          side: BorderSide(
+            color: isSelected ? blue : borderColor,
+            width: 1.5,
+          ),
+        ),
+        labelStyle: TextStyle(
+          color: isSelected ? selectedText : navy,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  // ================= MOBILE RECTANGULAR SERVICE TILE =================
+
+  Widget mobileServiceCard(
+      Map<String, String> service,
+      ) {
+    return Material(
+      color: cardBackground,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: borderColor,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        onTap: () {
+          openRequestService(service['title']!);
+        },
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(
+            minHeight: 88,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 14,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+
+              // SERVICE ICON
+
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: lightBlue,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.receipt_long_outlined,
+                  color: blue,
+                  size: 25,
+                ),
+              ),
+
+              const SizedBox(width: 13),
+
+              // SERVICE TITLE AND DESCRIPTION
+
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+
+                    Text(
+                      service['title']!,
+                      softWrap: true,
+                      style: TextStyle(
+                        color: navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        height: 1.3,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      service['description']!,
+                      softWrap: true,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              // RIGHT ARROW
+
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: blue,
+                size: 16,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================= ORIGINAL DESKTOP SERVICE CARD =================
+
+  Widget desktopServiceCard(
+      Map<String, String> service,
+      ) {
+    return InkWell(
+      onTap: () {
+        openRequestService(service['title']!);
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: cardBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: borderColor,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            // SERVICE ICON
+
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: lightBlue,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.receipt_long_outlined,
+                color: blue,
+                size: 23,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            // SERVICE TITLE
+
+            Text(
+              service['title']!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: navy,
+              ),
+            ),
+
+            const SizedBox(height: 7),
+
+            // SERVICE DESCRIPTION
+
+            Expanded(
+              child: Text(
+                service['description']!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: muted,
+                  height: 1.4,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            // REQUEST SERVICE
+
+            Text(
+              'Request Service →',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: blue,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ================= SEARCH FIELD =================
+
+  Widget searchField(bool isDesktop) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: isDesktop ? 520 : double.infinity,
+      ),
+      child: TextField(
+        onChanged: (value) {
+          setState(() {
+            searchQuery = value;
+          });
+        },
+        style: TextStyle(
+          fontSize: 14,
+          color: navy,
+        ),
+        decoration: InputDecoration(
+          hintText: 'Search documents or concerns',
+          hintStyle: TextStyle(
+            color: muted,
+            fontSize: 13,
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            color: muted,
+            size: 21,
+          ),
+          filled: true,
+          fillColor: cardBackground,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isDesktop ? 14 : 16,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              isDesktop ? 14 : 16,
+            ),
+            borderSide: BorderSide(
+              color: borderColor,
+              width: 1.5,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              isDesktop ? 14 : 16,
+            ),
+            borderSide: BorderSide(
+              color: blue,
+              width: 1.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================= CATEGORY FILTERS =================
+
+  Widget categoryFilters(bool isDesktop) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          categoryButton('All', isDesktop),
+          categoryButton('Certificates', isDesktop),
+          categoryButton('Records', isDesktop),
+          categoryButton('Support', isDesktop),
+        ],
+      ),
+    );
+  }
+
+  // ================= SERVICE LIST =================
+
+  Widget buildServiceList(
+      bool isDesktop,
+      int columns,
+      ) {
+    final items = filteredServices;
+
+    // NO SEARCH RESULTS
+
+    if (items.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.all(30),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                color: muted,
+                size: 40,
+              ),
+
+              SizedBox(height: 12),
+
+              Text(
+                'No services found.',
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // DESKTOP GRID LAYOUT
+
+    if (isDesktop) {
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: items.length,
+        gridDelegate:
+        SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          mainAxisExtent: 235,
+        ),
+        itemBuilder: (context, index) {
+          return desktopServiceCard(
+            items[index],
+          );
+        },
+      );
+    }
+
+    // MOBILE COMPACT RECTANGULAR LIST
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: items.length,
+      separatorBuilder: (context, index) {
+        return const SizedBox(height: 10);
+      },
+      itemBuilder: (context, index) {
+        return mobileServiceCard(
+          items[index],
+        );
+      },
+    );
+  }
+
+  // ================= MAIN PAGE =================
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: background,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+
+            final isDesktop =
+                constraints.maxWidth >= 600;
+
+            final columns =
+            constraints.maxWidth >= 1000
+                ? 3
+                : constraints.maxWidth >= 600
+                ? 2
+                : 1;
+
+            return Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+
+                // FIXED MOBILE NAVY HEADER
+
+                if (!isDesktop)
+                  mobileHeader(),
+
+                // SCROLLABLE CONTENT
+
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics:
+                    const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      isDesktop ? 28 : 18,
+                      isDesktop ? 26 : 18,
+                      isDesktop ? 28 : 18,
+                      25,
+                    ),
+                    child: Column(
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                      children: [
+
+                        // ORIGINAL DESKTOP HEADER
+
+                        if (isDesktop) ...[
+                          const SizedBox(height: 6),
+
+                          Row(
+                            children: [
+                              if (Navigator.canPop(context)) ...[
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.arrow_back,
+                                    color: navy,
+                                  ),
+                                  tooltip: 'Back',
+                                  onPressed: () {
+                                    Navigator.maybePop(context);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  'Registrar Services',
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                    color: navy,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 26),
+                        ],
+
+                        // SEARCH LABEL
+
+                        Text(
+                          'Search services',
+                          style: TextStyle(
+                            fontSize: isDesktop ? 15 : 14,
+                            fontWeight: FontWeight.bold,
+                            color: navy,
+                          ),
+                        ),
+
+                        SizedBox(
+                          height: isDesktop ? 10 : 8,
+                        ),
+
+                        // SEARCH FIELD
+
+                        searchField(isDesktop),
+
+                        SizedBox(
+                          height: isDesktop ? 18 : 14,
+                        ),
+
+                        // CATEGORY FILTERS
+
+                        categoryFilters(isDesktop),
+
+                        SizedBox(
+                          height: isDesktop ? 24 : 16,
+                        ),
+
+                        // SERVICE CARDS
+
+                        buildServiceList(
+                          isDesktop,
+                          columns,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

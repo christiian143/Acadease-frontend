@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "35319223288",
+    "project_id": "acadease-4964a",
+    "storage_bucket": "acadease-4964a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:35319223288:android:1367260849b6cbf369bc0d",
+        "android_client_info": {
+          "package_name": "com.example.acadease"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8Jt9XzPf8KKGQOTwJwrwhciZEWBugFYM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
