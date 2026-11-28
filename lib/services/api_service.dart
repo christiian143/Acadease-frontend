@@ -16,6 +16,34 @@ class ApiService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // ==========================================
+  // SERVER CONNECTION CHECK
+  // ==========================================
+
+  static Future<bool> checkServerConnection() async {
+    final client = http.Client();
+
+    try {
+      final response = await client.get(
+        Uri.parse('$baseUrl/health'),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) {
+        return false;
+      }
+
+      final data = jsonDecode(response.body);
+
+      return data is Map<String, dynamic> &&
+          data['status'] == 'ok' &&
+          data['service'] == 'Acadease API';
+    } catch (_) {
+      return false;
+    } finally {
+      client.close();
+    }
+  }
+
+  // ==========================================
   // LOGIN STATUS
   // ==========================================
 
