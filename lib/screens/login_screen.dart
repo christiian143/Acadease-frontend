@@ -1,5 +1,5 @@
-
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -197,18 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Row(
       children: [
         Expanded(
-          child: Container(
-            height: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  navy,
-                  blue,
-                ],
-              ),
-            ),
+          child: _LoginAuroraGlow(
             child: SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -1191,4 +1180,91 @@ class _ForgotPasswordDialogState
       ],
     );
   }
+}
+
+// Animates the desktop branding background independently of the login form.
+class _LoginAuroraGlow extends StatefulWidget {
+  final Widget child;
+  const _LoginAuroraGlow({required this.child});
+
+  @override
+  State<_LoginAuroraGlow> createState() => _LoginAuroraGlowState();
+}
+
+class _LoginAuroraGlowState extends State<_LoginAuroraGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(painter: _LoginAuroraPainter(_controller)),
+        ),
+        widget.child,
+      ],
+    );
+  }
+}
+
+class _LoginAuroraPainter extends CustomPainter {
+  final Animation<double> phase;
+  _LoginAuroraPainter(this.phase) : super(repaint: phase);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final angle = phase.value * 2 * math.pi;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF132B58), Color(0xFF244DB4)],
+    ).createShader(rect));
+
+    void glow(Alignment center, Color color, double radius) {
+      canvas.drawRect(rect, Paint()..shader = RadialGradient(
+        center: center,
+        radius: radius,
+        colors: [color, color.withValues(alpha: 0)],
+        stops: const [0.0, 1.0],
+      ).createShader(rect));
+    }
+
+    glow(
+      Alignment(-0.45 + 0.65 * math.sin(angle),
+          -0.65 + 0.55 * math.cos(angle)),
+      const Color(0xB32865E6), 1.35,
+    );
+    glow(
+      Alignment(0.65 - 0.55 * math.sin(angle),
+          0.65 - 0.65 * math.cos(angle)),
+      const Color(0x881384BC), 1.25,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoginAuroraPainter oldDelegate) =>
+      oldDelegate.phase != phase;
 }
