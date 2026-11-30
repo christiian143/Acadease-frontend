@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -18,7 +17,7 @@ class FcmService {
 
   // FastAPI backend URL.
   // This works when Flutter and FastAPI run on the same computer.
-  static const String apiBaseUrl = 'http://127.0.0.1:8000';
+  static const String apiBaseUrl = 'https://acadease-backend.onrender.com';
 
   static Future<String?> enableNotifications() async {
     StreamSubscription<String>? subscription;
@@ -53,17 +52,17 @@ class FcmService {
       );
 
       if (token.isEmpty) {
-        debugPrint('FCM returned an empty token.');
+        debugPrint('Failed.');
         return null;
       }
 
-      debugPrint('FCM token generated successfully.');
+      debugPrint('Enabled Successfully.');
 
       // Step 4: Get Firebase Authentication ID token.
       final idToken = await user.getIdToken();
 
       if (idToken == null || idToken.isEmpty) {
-        debugPrint('Unable to retrieve Firebase ID token.');
+        debugPrint('Failed.');
         return null;
       }
 

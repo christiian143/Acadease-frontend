@@ -28,7 +28,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000',
+    defaultValue: 'https://acadease-backend.onrender.com',
   );
 
   AdminTheme get adminTheme => AdminTheme.of(context);
@@ -708,18 +708,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   // ================= SIDEBAR =================
 
   Widget buildSidebar() {
-    return Container(
-      width: 248,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF064F3A),
-            Color(0xFF053B2D),
-          ],
-        ),
-      ),
+    return _AdminAuroraSidebar(
       child: SafeArea(
         child: Column(
           children: [
@@ -1981,5 +1970,78 @@ class AppointmentDonutPainter extends CustomPainter {
       covariant AppointmentDonutPainter oldDelegate,
       ) {
     return true;
+  }
+}
+
+// ================= ANIMATED ADMIN SIDEBAR =================
+
+class _AdminAuroraSidebar extends StatefulWidget {
+  final Widget child;
+
+  const _AdminAuroraSidebar({required this.child});
+
+  @override
+  State<_AdminAuroraSidebar> createState() => _AdminAuroraSidebarState();
+}
+
+class _AdminAuroraSidebarState extends State<_AdminAuroraSidebar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final angle = _controller.value * 2 * math.pi;
+        return Container(
+          width: 248,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(math.sin(angle) * 1.2,
+                  -1.0 + math.cos(angle) * 0.5),
+              end: Alignment(-math.sin(angle) * 1.2,
+                  1.0 - math.cos(angle) * 0.5),
+              colors: const [
+                Color(0xFF063C30),
+                Color(0xFF08765B),
+                Color(0xFF0D8068),
+                Color(0xFF075445),
+                Color(0xFF063C30),
+              ],
+              stops: [
+                0.0,
+                0.25 + math.sin(angle) * 0.08,
+                0.50 + math.cos(angle) * 0.08,
+                0.75 + math.sin(angle) * 0.08,
+                1.0,
+              ],
+            ),
+          ),
+          child: child,
+        );
+      },
+    );
   }
 }

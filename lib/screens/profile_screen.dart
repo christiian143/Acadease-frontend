@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -286,23 +288,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => phoneNotificationsReady = false);
 
         _message(
-          'Notification permission or FCM token setup '
-              'was unsuccessful. Check your browser settings.',
+            'Failed.'
         );
         return;
       }
 
       setState(() => phoneNotificationsReady = true);
 
-      // The token is generated, but it is not yet
-      // registered with the FastAPI backend.
-      //
-      // In the next step, we will create a protected
-      // endpoint to associate the token with this student.
-
       _message(
-        'Notification permission granted and '
-            'FCM token generated successfully.',
+          'Notification enabled successfully.'
       );
     } catch (error) {
       debugPrint('Phone notification setup error: $error');
@@ -819,7 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: Text(
                   phoneNotificationsReady
-                      ? 'FCM token generated on this device'
+                      ? 'Notification enabled on this device'
                       : 'Push notifications not set up yet',
                   style: TextStyle(
                     fontSize: 12,
@@ -1148,14 +1142,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // =====================================================
 
   Widget _mobileHeader() {
-    return Container(
+    return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
         horizontal: 24,
         vertical: 24,
       ),
       decoration: BoxDecoration(
-        gradient: _primaryGradient,
+        gradient: _auroraGradient(phase),
       ),
       child: Text(
         'Profile & settings',
@@ -1165,7 +1159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           color: Colors.white,
         ),
       ),
-    );
+    ));
   }
 
   // =====================================================
@@ -1181,17 +1175,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (context, constraints) {
             final desktop = constraints.maxWidth >= 600;
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                // MOBILE HEADER
-                if (!desktop)
-                  _mobileHeader(),
-
-                // SCROLLABLE CONTENT
-                Expanded(
-                  child: SingleChildScrollView(
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!desktop) _mobileHeader(),
+                  Padding(
                     padding: EdgeInsets.fromLTRB(
                       desktop ? 28 : 24,
                       desktop ? 26 : 24,
@@ -1199,10 +1188,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       30,
                     ),
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         // DESKTOP HEADER
                         if (desktop) ...[
                           const SizedBox(height: 6),
@@ -1284,8 +1271,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),
@@ -1773,4 +1760,73 @@ class _ChangePasswordDialogState
       ],
     );
   }
+}
+
+// Animates only the selected gradient surfaces, not the whole screen.
+class _FlowingGradient extends StatefulWidget {
+  final Widget Function(double phase) builder;
+  const _FlowingGradient({required this.builder});
+
+  @override
+  State<_FlowingGradient> createState() => _FlowingGradientState();
+}
+
+class _FlowingGradientState extends State<_FlowingGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) => widget.builder(_controller.value),
+  );
+}
+
+Gradient _auroraGradient(double phase) {
+  final angle = phase * 2 * math.pi;
+
+  return LinearGradient(
+    begin: Alignment(
+      math.sin(angle) * 1.2,
+      -1.0 + math.cos(angle) * 0.5,
+    ),
+    end: Alignment(
+      -math.sin(angle) * 1.2,
+      1.0 - math.cos(angle) * 0.5,
+    ),
+    colors: const [
+      Color(0xFF102C78),
+      Color(0xFF2857D9),
+      Color(0xFF1685C9),
+      Color(0xFF3276ED),
+      Color(0xFF183C9E),
+    ],
+    stops: [
+      0.0,
+      0.25 + math.sin(angle) * 0.08,
+      0.50 + math.cos(angle) * 0.08,
+      0.75 + math.sin(angle) * 0.08,
+      1.0,
+    ],
+  );
 }

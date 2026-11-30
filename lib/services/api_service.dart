@@ -6,13 +6,18 @@ import 'package:http/http.dart' as http;
 
 class ApiService {
   static String get baseUrl {
-    if (kIsWeb) {
-      return '${Uri.base.scheme}://${Uri.base.host}:8000';
+    const productionUrl =
+        'https://acadease-backend.onrender.com';
+
+    const customUrl =
+    String.fromEnvironment('API_BASE_URL');
+
+    if (customUrl.isNotEmpty) {
+      return customUrl;
     }
 
-    return 'http://10.161.102.201:8000';
+    return productionUrl;
   }
-
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // ==========================================
@@ -25,7 +30,7 @@ class ApiService {
     try {
       final response = await client.get(
         Uri.parse('$baseUrl/health'),
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(const Duration(seconds: 120));
 
       if (response.statusCode != 200) {
         return false;

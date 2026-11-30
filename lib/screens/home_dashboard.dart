@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1196,12 +1197,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
     bool isDesktop = false,
     Color? customBackground,
     Color? customBorder,
+    Gradient? customGradient,
   }) {
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: customBackground ?? cardBackground,
+        color: customGradient == null
+            ? customBackground ?? cardBackground
+            : null,
+        gradient: customGradient,
         borderRadius: BorderRadius.circular(
           isDesktop ? 16 : 20,
         ),
@@ -1226,8 +1231,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
       }) {
     // DEFAULT COLORS
     List<Color> gradientColors = [
-      const Color(0xFFBAE6FD),
-      const Color(0xFFE0F7FF),
+      const Color(0xFFA9DDF8),
+      const Color(0xFFE8F7FF),
     ];
 
     Color iconColor = const Color(0xFF0369A1);
@@ -1236,24 +1241,24 @@ class _HomeDashboardState extends State<HomeDashboard> {
     switch (title) {
       case 'Request Documents':
         gradientColors = [
-          const Color(0xFFBAE6FD),
-          const Color(0xFFE0F7FF),
+          const Color(0xFFA9DDF8),
+          const Color(0xFFE8F7FF),
         ];
         iconColor = const Color(0xFF0369A1);
         break;
 
       case 'View Announcements':
         gradientColors = [
-          const Color(0xFFFED7AA),
-          const Color(0xFFFFF1D6),
+          const Color(0xFFF8C99B),
+          const Color(0xFFFFF2E2),
         ];
         iconColor = const Color(0xFFC2410C);
         break;
 
       case 'My Requests':
         gradientColors = [
-          const Color(0xFFBBF7D0),
-          const Color(0xFFE9FBE4),
+          const Color(0xFFAEE9C7),
+          const Color(0xFFE9FAEF),
         ];
         iconColor = const Color(0xFF15803D);
         break;
@@ -1261,8 +1266,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
       case 'Calendar':
       case 'School Calendar':
         gradientColors = [
-          const Color(0xFFDDD6FE),
-          const Color(0xFFF3E8FF),
+          const Color(0xFFD0C0FA),
+          const Color(0xFFF4EEFF),
         ];
         iconColor = const Color(0xFF7C3AED);
         break;
@@ -1272,20 +1277,20 @@ class _HomeDashboardState extends State<HomeDashboard> {
     if (isDark) {
       switch (title) {
         case 'View Announcements':
-          gradientColors = const [Color(0xFF542B16), Color(0xFF38251D)];
+          gradientColors = const [Color(0xFF50321F), Color(0xFF30251F)];
           iconColor = const Color(0xFFFDBA74);
           break;
         case 'My Requests':
-          gradientColors = const [Color(0xFF164536), Color(0xFF19352D)];
+          gradientColors = const [Color(0xFF174B3D), Color(0xFF172F2B)];
           iconColor = const Color(0xFF86EFAC);
           break;
         case 'Calendar':
         case 'School Calendar':
-          gradientColors = const [Color(0xFF3D2B65), Color(0xFF2B2445)];
+          gradientColors = const [Color(0xFF403166), Color(0xFF27233E)];
           iconColor = const Color(0xFFC4B5FD);
           break;
         default:
-          gradientColors = const [Color(0xFF164563), Color(0xFF1C334A)];
+          gradientColors = const [Color(0xFF194660), Color(0xFF192D42)];
           iconColor = const Color(0xFF7DD3FC);
       }
     }
@@ -1294,98 +1299,146 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDesktop ? 16 : 20,
     );
 
-    return Material(
-      color: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(
-          color: iconColor.withOpacity(0.15),
-          width: 1.5,
-        ),
-      ),
-
-      // GRADIENT TILE BACKGROUND
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: radius,
-        ),
-
-        child: InkWell(
-          borderRadius: radius,
-
-          // TILE NAVIGATION
-          onTap: () {
-            if (title == 'My Requests') {
-              openMyRequests();
-            } else if (
-            title == 'Calendar' ||
-                title == 'School Calendar'
-            ) {
-              openCalendar();
-            } else {
-              changePage(index);
-            }
-          },
-
-          child: Padding(
-            padding: EdgeInsets.all(
-              isDesktop ? 18 : 16,
+    return _FlowingGradient(
+        duration: const Duration(seconds: 13),
+        builder: (phase) => Material(
+          color: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(
+              color: iconColor.withOpacity(isDark ? 0.32 : 0.20),
+              width: 1.0,
             ),
-            child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
-              children: [
+          ),
 
-                // SERVICE ICON
-                Container(
-                  width: isDesktop ? 48 : 52,
-                  height: isDesktop ? 48 : 52,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.black.withOpacity(0.20) : Colors.white.withOpacity(0.65),
-                    borderRadius:
-                    BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor,
-                    size: isDesktop ? 25 : 28,
-                  ),
+          // GRADIENT TILE BACKGROUND
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: _travelingGlowGradient(gradientColors, phase, isDark),
+              borderRadius: radius,
+            ),
+
+            child: InkWell(
+              borderRadius: radius,
+
+              // TILE NAVIGATION
+              onTap: () {
+                if (title == 'My Requests') {
+                  openMyRequests();
+                } else if (
+                title == 'Calendar' ||
+                    title == 'School Calendar'
+                ) {
+                  openCalendar();
+                } else {
+                  changePage(index);
+                }
+              },
+
+              child: Padding(
+                padding: EdgeInsets.all(
+                  isDesktop ? 18 : 16,
                 ),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
+                  children: [
 
-                const SizedBox(height: 10),
+                    // SERVICE ICON
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          width: isDesktop ? 48 : 52,
+                          height: isDesktop ? 48 : 52,
+                          decoration: BoxDecoration(
+                            color: isDark ? iconColor.withOpacity(0.12) : Colors.white.withOpacity(0.72),
+                            border: Border.all(color: iconColor.withOpacity(isDark ? 0.25 : 0.12)),
+                            borderRadius:
+                            BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            icon,
+                            color: iconColor,
+                            size: isDesktop ? 25 : 28,
+                          ),
+                        ),
 
-                // SERVICE TITLE
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: isDesktop ? 15 : 13,
-                      fontWeight: FontWeight.bold,
-                      color: navy,
+                        Icon(Icons.arrow_outward_rounded,
+                            size: 16, color: iconColor.withOpacity(0.85)),
+                      ],
                     ),
-                  ),
+
+                    const SizedBox(height: 10),
+
+                    // SERVICE TITLE
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isDesktop ? 15 : 13,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                          color: navy,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 
   // ==========================================
   // MOBILE AT A GLANCE CARD
   // ==========================================
+
+  LinearGradient? glanceGradient(String label) {
+    final List<Color> colors;
+    if (label.startsWith('Upcoming appointment')) {
+      colors = isDark
+          ? const [Color(0xFF164536), Color(0xFF19352D)]
+          : const [Color(0xFFBBF7D0), Color(0xFFE9FBE4)];
+    } else if (label == 'Latest announcement') {
+      colors = isDark
+          ? const [Color(0xFF542B16), Color(0xFF38251D)]
+          : const [Color(0xFFFED7AA), Color(0xFFFFF1D6)];
+    } else {
+      return null;
+    }
+    return LinearGradient(
+      colors: colors,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
+
+  Color glanceIconColor(String label) {
+    if (label.startsWith('Upcoming appointment')) {
+      return isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
+    }
+    if (label == 'Latest announcement') {
+      return isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
+    }
+    return blue;
+  }
+
+  Color glanceIconBackground(String label) {
+    if (label.startsWith('Upcoming appointment')) {
+      return isDark ? const Color(0xFF14532D) : const Color(0xFFF0FDF4);
+    }
+    if (label == 'Latest announcement') {
+      return isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED);
+    }
+    return softIconBackground;
+  }
 
   Widget mobileGlanceCard({
     required IconData icon,
@@ -1396,11 +1449,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     VoidCallback? onTap,
   }) {
     return Material(
-      color: label.startsWith('Upcoming appointment')
-          ? (isDark
-          ? const Color(0xFF142E25)
-          : const Color(0xFFA9F3BC))
-          : cardBackground,
+      color: glanceGradient(label) == null ? cardBackground : Colors.transparent,
 
       clipBehavior: Clip.antiAlias,
 
@@ -1415,140 +1464,141 @@ class _HomeDashboardState extends State<HomeDashboard> {
           width: 1.5,
         ),
       ),
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
-          children: [
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: glanceGradient(label),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
+            children: [
 
-            // FULL-WIDTH CARD HEADER
-            Ink(
-              width: double.infinity,
-              color: label.startsWith('Upcoming appointment')
-                  ? (isDark
-                  ? const Color(0xFF1D4535)
-                  : const Color(0xFFDCFCE7))
-                  : lightBlue,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 14,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    color: blue,
-                    size: 22,
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: blue,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
+              // FULL-WIDTH CARD HEADER
+              Ink(
+                width: double.infinity,
+                color: Colors.transparent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      color: glanceIconColor(label),
+                      size: 22,
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-            // CARD CONTENT
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
+                    const SizedBox(width: 10),
 
-                  // TITLE
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: navy,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // SUBTITLE
-                  Text(
-                    subtitle,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
-                  ),
-
-                  // APPOINTMENT STATUS
-                  if (status != null) ...[
-                    const SizedBox(height: 14),
-
-                    Container(
-                      padding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: lightBlue,
-                        borderRadius:
-                        BorderRadius.circular(30),
-                      ),
+                    Expanded(
                       child: Text(
-                        status,
+                        label,
                         style: TextStyle(
                           color: blue,
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ],
+                ),
+              ),
 
-                  // VIEW DETAILS
-                  if (onTap != null) ...[
-                    const SizedBox(height: 18),
+              // CARD CONTENT
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
 
-                    Row(
-                      mainAxisAlignment:
-                      MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'View details',
+                    // TITLE
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: navy,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // SUBTITLE
+                    Text(
+                      subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+
+                    // APPOINTMENT STATUS
+                    if (status != null) ...[
+                      const SizedBox(height: 14),
+
+                      Container(
+                        padding:
+                        const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: lightBlue,
+                          borderRadius:
+                          BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          status,
                           style: TextStyle(
                             color: blue,
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ],
 
-                        const SizedBox(width: 5),
+                    // VIEW DETAILS
+                    if (onTap != null) ...[
+                      const SizedBox(height: 18),
 
-                        Icon(
-                          Icons.arrow_forward_ios,
-                          size: 13,
-                          color: blue,
-                        ),
-                      ],
-                    ),
+                      Row(
+                        mainAxisAlignment:
+                        MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            'View details',
+                            style: TextStyle(
+                              color: blue,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          const SizedBox(width: 5),
+
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 13,
+                            color: blue,
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1573,16 +1623,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
         isDesktop: true,
         padding: const EdgeInsets.all(20),
 
-        customBackground: label.startsWith('Upcoming appointment')
-            ? (isDark
-            ? const Color(0xFF142E25)
-            : const Color(0xFFA9F3BC))
-            : null,
+        customGradient: glanceGradient(label),
 
         customBorder: label.startsWith('Upcoming appointment')
             ? (isDark
             ? const Color(0xFF285440)
-            : const Color(0xFFA9F3BC))
+            : const Color(0xFFD8ECDF))
             : null,
         child: Column(
           crossAxisAlignment:
@@ -1594,13 +1640,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: softIconBackground,
+                    color: glanceIconBackground(label),
                     borderRadius:
                     BorderRadius.circular(12),
                   ),
                   child: Icon(
                     icon,
-                    color: blue,
+                    color: glanceIconColor(label),
                     size: 22,
                   ),
                 ),
@@ -1950,10 +1996,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildSidebar() {
-    return Container(
+    return _FlowingGradient(builder: (phase) => Container(
       width: 245,
       decoration: BoxDecoration(
-        gradient: primaryGradient,
+        gradient: _auroraGradient(phase),
       ),
       child: SafeArea(
         child: Column(
@@ -2045,7 +2091,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 horizontal: 12,
               ),
               child: Material(
-                color: const Color(0xFF2857D9),
+                color: const Color(0xFF2F5CDA),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -2059,7 +2105,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                       children: [
                         Icon(
                           Icons.logout,
-                          color: Color(0xFFDF787C),
+                          color: Color(0xFFD5676C),
                           size: 22,
                         ),
 
@@ -2068,7 +2114,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         Text(
                           'Log Out',
                           style: TextStyle(
-                            color: Color(0xFFDF787C),
+                            color: Color(0xFFD5676C),
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -2084,7 +2130,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   // ==========================================
@@ -2312,10 +2358,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildMobileHeader() {
-    return Container(
+    return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: primaryGradient,
+        gradient: _movingGradient(primaryGradient, phase),
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -2387,7 +2433,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   // ==========================================
@@ -2873,4 +2919,122 @@ class _HomeDashboardState extends State<HomeDashboard> {
       ),
     );
   }
+}
+
+
+// Animates only the selected gradient surfaces, not the whole screen.
+class _FlowingGradient extends StatefulWidget {
+  final Widget Function(double phase) builder;
+  final Duration duration;
+  const _FlowingGradient({
+    required this.builder,
+    this.duration = const Duration(seconds: 10),
+  });
+
+  @override
+  State<_FlowingGradient> createState() => _FlowingGradientState();
+}
+
+class _FlowingGradientState extends State<_FlowingGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) => widget.builder(_controller.value),
+  );
+}
+
+Gradient? _movingGradient(Gradient? gradient, double phase) {
+  if (gradient is! LinearGradient) return gradient;
+  final shift = 0.85 * math.sin(phase * 2 * math.pi);
+  return LinearGradient(
+    colors: gradient.colors,
+    stops: gradient.stops,
+    begin: gradient.begin.add(Alignment(shift, shift)),
+    end: gradient.end.add(Alignment(shift, shift)),
+    tileMode: gradient.tileMode,
+    transform: gradient.transform,
+  );
+}
+
+Gradient _auroraGradient(double phase) {
+  final angle = phase * 2 * math.pi;
+
+  return LinearGradient(
+    begin: Alignment(
+      math.sin(angle) * 1.2,
+      -1.0 + math.cos(angle) * 0.5,
+    ),
+    end: Alignment(
+      -math.sin(angle) * 1.2,
+      1.0 - math.cos(angle) * 0.5,
+    ),
+    colors: const [
+      Color(0xFF102C78),
+      Color(0xFF2857D9),
+      Color(0xFF1685C9),
+      Color(0xFF3276ED),
+      Color(0xFF183C9E),
+    ],
+    stops: [
+      0.0,
+      0.25 + math.sin(angle) * 0.08,
+      0.50 + math.cos(angle) * 0.08,
+      0.75 + math.sin(angle) * 0.08,
+      1.0,
+    ],
+  );
+}
+
+// Subtle white glow travels clockwise along the four corners.
+Gradient _travelingGlowGradient(
+    List<Color> colors,
+    double phase,
+    bool isDark,
+    ) {
+  const corners = [
+    Alignment.topLeft,
+    Alignment.topRight,
+    Alignment.bottomRight,
+    Alignment.bottomLeft,
+    Alignment.topLeft,
+  ];
+  final position = (phase % 1.0) * 4;
+  final segment = position.floor();
+  final center = Alignment.lerp(
+    corners[segment], corners[segment + 1], position - segment,
+  )!;
+  final base = Color.lerp(colors.first, colors.last, 0.20)!;
+  return RadialGradient(
+    center: center,
+    radius: 1.4,
+    colors: [
+      Color.lerp(base, Colors.white, isDark ? 0.07 : 0.30)!,
+      Color.lerp(base, Colors.white, isDark ? 0.025 : 0.12)!,
+      colors.last,
+    ],
+    stops: const [0.0, 0.30, 1.0],
+  );
 }

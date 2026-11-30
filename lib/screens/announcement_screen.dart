@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -48,15 +49,6 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   Color get categoryBackground => isDark
       ? const Color(0xFF253B60)
       : const Color(0xFFEAF1FF);
-
-  static const LinearGradient primaryGradient = LinearGradient(
-    colors: [
-      Color(0xFF2857D9),
-      Color(0xFF559BFF),
-    ],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
 
   final List<String> categories = [
     'All',
@@ -419,10 +411,10 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   // ==========================================
 
   Widget mobileHeader() {
-    return Container(
+    return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: primaryGradient,
+      decoration: BoxDecoration(
+        gradient: _auroraGradient(phase),
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -436,7 +428,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
           fontWeight: FontWeight.bold,
         ),
       ),
-    );
+    ));
   }
 
   // ==========================================
@@ -979,19 +971,13 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                 ? 2
                 : 1;
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                // MOBILE HEADER ONLY
-                if (!isDesktop)
-                  mobileHeader(),
-
-                // SCROLLABLE CONTENT
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics:
-                    const AlwaysScrollableScrollPhysics(),
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!isDesktop) mobileHeader(),
+                  Padding(
                     padding: EdgeInsets.fromLTRB(
                       isDesktop ? 28 : 22,
                       isDesktop ? 26 : 20,
@@ -999,10 +985,8 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                       25,
                     ),
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         // ORIGINAL DESKTOP HEADER
                         if (isDesktop) ...[
                           Text(
@@ -1053,8 +1037,8 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),
@@ -1323,4 +1307,72 @@ class AnnouncementDetailScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FlowingGradient extends StatefulWidget {
+  final Widget Function(double phase) builder;
+  const _FlowingGradient({required this.builder});
+
+  @override
+  State<_FlowingGradient> createState() => _FlowingGradientState();
+}
+
+class _FlowingGradientState extends State<_FlowingGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) => widget.builder(_controller.value),
+  );
+}
+
+Gradient _auroraGradient(double phase) {
+  final angle = phase * 2 * math.pi;
+
+  return LinearGradient(
+    begin: Alignment(
+      math.sin(angle) * 1.2,
+      -1.0 + math.cos(angle) * 0.5,
+    ),
+    end: Alignment(
+      -math.sin(angle) * 1.2,
+      1.0 - math.cos(angle) * 0.5,
+    ),
+    colors: const [
+      Color(0xFF102C78),
+      Color(0xFF2857D9),
+      Color(0xFF1685C9),
+      Color(0xFF3276ED),
+      Color(0xFF183C9E),
+    ],
+    stops: [
+      0.0,
+      0.25 + math.sin(angle) * 0.08,
+      0.50 + math.cos(angle) * 0.08,
+      0.75 + math.sin(angle) * 0.08,
+      1.0,
+    ],
+  );
 }

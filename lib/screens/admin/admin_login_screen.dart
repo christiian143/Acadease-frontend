@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -23,6 +22,18 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   bool obscurePassword = true;
   bool isLoading = false;
+  String? loginError;
+
+  void showLoginError(String message) {
+    if (!mounted) return;
+    setState(() => loginError = message);
+  }
+
+  void clearLoginError() {
+    if (loginError != null) {
+      setState(() => loginError = null);
+    }
+  }
 
   // ADMIN COLORS
   final Color green = const Color(0xFF07966F);
@@ -59,6 +70,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   Future<void> signIn() async {
     if (isLoading) return;
 
+    clearLoginError();
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -83,7 +96,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       if (user == null) {
         await _auth.signOut();
-        showMessage('Authentication failed.');
+        showLoginError('Authentication failed.');
         return;
       }
 
@@ -99,7 +112,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       if (!isAdmin) {
         await _auth.signOut();
 
-        showMessage(
+        showLoginError(
           'Access denied. Administrator account required.',
         );
 
@@ -115,7 +128,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
         debugPrint('Admin activity logging failed: $error');
 
-        showMessage(
+        showLoginError(
           'Unable to record login activity. Please try again.',
         );
 
@@ -148,7 +161,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         case 'user-not-found':
         case 'wrong-password':
         case 'invalid-credential':
-          message = 'Invalid email or password.';
+          message = 'Invalid password or email.';
           break;
 
         case 'too-many-requests':
@@ -164,14 +177,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       }
 
       await _auth.signOut();
-      showMessage(message);
+      showLoginError(message);
 
     } catch (e) {
       await _auth.signOut();
 
       debugPrint('Admin login error: $e');
 
-      showMessage(
+      showLoginError(
         'Something went wrong. Please try again.',
       );
 
@@ -363,6 +376,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
         TextFormField(
           controller: controller,
+          onChanged: (_) => clearLoginError(),
           obscureText: isPassword && obscurePassword,
           keyboardType: isPassword
               ? TextInputType.visiblePassword
@@ -376,6 +390,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           ),
           cursorColor: brightGreen,
           decoration: InputDecoration(
+            errorText: isPassword ? loginError : null,
+            errorMaxLines: 3,
             filled: true,
             fillColor: inputBackground,
             contentPadding: const EdgeInsets.symmetric(

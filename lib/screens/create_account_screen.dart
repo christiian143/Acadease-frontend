@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 
 import '../services/api_service.dart';
 
+import 'acadease_logo.dart';
+
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
 
@@ -51,13 +53,42 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final Color background = const Color(0xFFF7F9FC);
   final Color borderColor = const Color(0xFFCBD7EA);
 
+  // ================= PASSWORD REQUIREMENTS =================
+
+  bool get hasMinimumLength =>
+      passwordController.text.length >= 8;
+
+  bool get hasUppercase =>
+      RegExp(r'[A-Z]').hasMatch(passwordController.text);
+
+  bool get hasLowercase =>
+      RegExp(r'[a-z]').hasMatch(passwordController.text);
+
+  bool get hasNumber =>
+      RegExp(r'[0-9]').hasMatch(passwordController.text);
+
+  bool get hasSpecialCharacter =>
+      RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=;~`/\\\[\]]')
+          .hasMatch(passwordController.text);
+
+  bool get isPasswordStrong =>
+      hasMinimumLength &&
+          hasUppercase &&
+          hasLowercase &&
+          hasNumber &&
+          hasSpecialCharacter;
+
   // ================= DROPDOWN OPTIONS =================
 
   final List<String> programs = [
     'BS Information Technology',
     'BS Entrepreneurship',
     'BS Computer Engineering',
-    'Other',
+    'BS Business Administration Major in Human Resources',
+    'Bachelor of Early Childhood Education',
+    'Bachelor of Technology and Livelihood Education Major in Information and Communication Technology',
+    'BS Secondary Education in Science',
+    'Bachelor of Elementary Education Major in General Education',
   ];
 
   final List<String> years = [
@@ -91,6 +122,142 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
+      ),
+    );
+  }
+
+  // ================= PASSWORD REQUIREMENT ITEM =================
+
+  Widget buildPasswordRequirement({
+    required String label,
+    required bool isMet,
+    required bool isDesktop,
+  }) {
+    final color = isMet
+        ? const Color(0xFF16803C)
+        : const Color(0xFF687A99);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            isMet
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            color: color,
+            size: isDesktop ? 15 : 17,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: isDesktop ? 11.5 : 12.5,
+                fontWeight: isMet
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================= PASSWORD REQUIREMENTS CHECKLIST =================
+
+  Widget buildPasswordRequirements(bool isDesktop) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isPasswordStrong
+            ? const Color(0xFFF0FAF3)
+            : const Color(0xFFF3F6FC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isPasswordStrong
+              ? const Color(0xFFB7DFC3)
+              : borderColor,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Password requirements',
+            style: TextStyle(
+              color: navy,
+              fontSize: isDesktop ? 12 : 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          buildPasswordRequirement(
+            label: 'At least 8 characters',
+            isMet: hasMinimumLength,
+            isDesktop: isDesktop,
+          ),
+
+          buildPasswordRequirement(
+            label: 'At least one uppercase letter',
+            isMet: hasUppercase,
+            isDesktop: isDesktop,
+          ),
+
+          buildPasswordRequirement(
+            label: 'At least one lowercase letter',
+            isMet: hasLowercase,
+            isDesktop: isDesktop,
+          ),
+
+          buildPasswordRequirement(
+            label: 'At least one number',
+            isMet: hasNumber,
+            isDesktop: isDesktop,
+          ),
+
+          buildPasswordRequirement(
+            label: 'At least one special character',
+            isMet: hasSpecialCharacter,
+            isDesktop: isDesktop,
+          ),
+
+          if (isPasswordStrong) ...[
+            const SizedBox(height: 4),
+            const Divider(
+              color: Color(0xFFB7DFC3),
+              height: 12,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  color: Color(0xFF16803C),
+                  size: 17,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'All password requirements met',
+                    style: TextStyle(
+                      color: const Color(0xFF16803C),
+                      fontSize: isDesktop ? 11.5 : 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -229,28 +396,50 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       key: ValueKey(hint),
       initialValue: value,
       isExpanded: true,
+
+      // Keep dropdown readable in both system themes.
+      dropdownColor: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+
+      hint: Text(
+        hint,
+        style: TextStyle(
+          color: const Color(0xFF9CA5B5),
+          fontSize: isDesktop ? 13 : 15,
+        ),
+      ),
+
       decoration: inputDecoration(hint, isDesktop),
+
       icon: Icon(
         Icons.keyboard_arrow_down,
         color: navy,
         size: 20,
       ),
+
       style: TextStyle(
         color: navy,
         fontSize: isDesktop ? 13 : 15,
       ),
+
       items: items.map((item) {
         return DropdownMenuItem<String>(
           value: item,
           child: Text(
             item,
             overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: navy,
+              fontSize: isDesktop ? 13 : 15,
+            ),
           ),
         );
       }).toList(),
+
       onChanged: isLoading ? null : onChanged,
     );
   }
+
 
   // ================= VALIDATION =================
 
@@ -270,6 +459,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       registrationError = null;
 
       // FIRST NAME - REQUIRED
+
       firstNameError =
       firstNameController.text.trim().isEmpty
           ? 'Please fill in first name'
@@ -279,12 +469,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       // No validation required.
 
       // SURNAME - REQUIRED
+
       lastNameError =
       lastNameController.text.trim().isEmpty
           ? 'Please fill in surname'
           : null;
 
       // STUDENT ID
+
       if (studentId.isEmpty) {
         studentIdError = 'Please fill in student ID';
       } else if (!studentIdPattern.hasMatch(studentId)) {
@@ -295,6 +487,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       }
 
       // EMAIL
+
       if (email.isEmpty) {
         emailError = 'Please fill in email';
       } else if (!emailPattern.hasMatch(email)) {
@@ -305,26 +498,30 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       }
 
       // COURSE
+
       programError = selectedProgram == null
           ? 'Please select course'
           : null;
 
       // YEAR LEVEL
+
       yearError = selectedYear == null
           ? 'Please select year level'
           : null;
 
-      // PASSWORD
+      // STRONG PASSWORD VALIDATION
+
       if (passwordController.text.isEmpty) {
         passwordError = 'Please fill in password';
-      } else if (passwordController.text.length < 8) {
+      } else if (!isPasswordStrong) {
         passwordError =
-        'Password must be at least 8 characters';
+        'Please meet all password requirements';
       } else {
         passwordError = null;
       }
 
       // CONFIRM PASSWORD
+
       if (confirmPasswordController.text.isEmpty) {
         confirmPasswordError =
         'Please confirm password';
@@ -367,13 +564,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         headers: {
           'Content-Type': 'application/json',
         },
-
-        // UPDATED REGISTRATION DATA
         body: jsonEncode({
           'student_id':
           studentIdController.text.trim(),
 
-          // NEW: SEPARATE NAME FIELDS
           'first_name':
           firstNameController.text.trim(),
 
@@ -518,6 +712,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Widget buildRegistrationForm(bool isDesktop) {
     final fields = <Widget>[
       // FIRST NAME
+
       buildTextInput(
         label: 'First Name',
         hint: 'Enter first name',
@@ -531,6 +726,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // MIDDLE NAME (OPTIONAL)
+
       buildTextInput(
         label: 'Middle Name (Optional)',
         hint: 'Enter middle name or initial',
@@ -540,6 +736,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // SURNAME
+
       buildTextInput(
         label: 'Surname',
         hint: 'Enter surname',
@@ -553,6 +750,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // STUDENT ID
+
       buildTextInput(
         label: 'Student ID',
         hint: '00-00000',
@@ -565,6 +763,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // EMAIL ADDRESS
+
       buildField(
         label: 'Email Address',
         isDesktop: isDesktop,
@@ -599,6 +798,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // COURSE
+
       buildField(
         label: 'Course / program',
         isDesktop: isDesktop,
@@ -618,6 +818,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
 
       // YEAR LEVEL
+
       buildField(
         label: 'Year level',
         isDesktop: isDesktop,
@@ -636,47 +837,75 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
       ),
 
-      // PASSWORD
-      buildField(
-        label: 'Password',
-        isDesktop: isDesktop,
-        error: passwordError,
-        child: TextField(
-          controller: passwordController,
-          enabled: !isLoading,
-          obscureText: !showPassword,
-          enableSuggestions: false,
-          autocorrect: false,
-          style: TextStyle(
-            fontSize: isDesktop ? 13 : 15,
-          ),
-          onChanged: (_) {
-            if (passwordError != null) {
-              setState(() => passwordError = null);
-            }
-          },
-          decoration: inputDecoration(
-            'At least 8 characters',
-            isDesktop,
-          ).copyWith(
-            suffixIcon: IconButton(
-              icon: Icon(
-                showPassword
-                    ? Icons.visibility_off
-                    : Icons.visibility,
-                size: 20,
+      // PASSWORD WITH LIVE REQUIREMENTS
+
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildField(
+            label: 'Password',
+            isDesktop: isDesktop,
+            error: passwordError,
+            child: TextField(
+              controller: passwordController,
+              enabled: !isLoading,
+              obscureText: !showPassword,
+              enableSuggestions: false,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.none,
+              autofillHints: const [
+                AutofillHints.newPassword,
+              ],
+              style: TextStyle(
+                fontSize: isDesktop ? 13 : 15,
               ),
-              onPressed: () {
+
+              // Update requirements while typing.
+
+              onChanged: (_) {
                 setState(() {
-                  showPassword = !showPassword;
+                  passwordError = null;
+
+                  if (confirmPasswordController
+                      .text.isNotEmpty) {
+                    confirmPasswordError =
+                    confirmPasswordController.text ==
+                        passwordController.text
+                        ? null
+                        : 'Passwords do not match';
+                  }
                 });
               },
+
+              decoration: inputDecoration(
+                'Create a strong password',
+                isDesktop,
+              ).copyWith(
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    showPassword
+                        ? Icons.visibility_off
+                        : Icons.visibility,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      showPassword = !showPassword;
+                    });
+                  },
+                ),
+              ),
             ),
           ),
-        ),
+
+          // LIVE PASSWORD CHECKLIST
+
+          buildPasswordRequirements(isDesktop),
+        ],
       ),
 
       // CONFIRM PASSWORD
+
       buildField(
         label: 'Confirm password',
         isDesktop: isDesktop,
@@ -687,14 +916,27 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           obscureText: !showConfirmPassword,
           enableSuggestions: false,
           autocorrect: false,
+          textCapitalization: TextCapitalization.none,
           style: TextStyle(
             fontSize: isDesktop ? 13 : 15,
           ),
-          onChanged: (_) {
-            if (confirmPasswordError != null) {
-              setState(() => confirmPasswordError = null);
-            }
+
+          // Check if both passwords match.
+
+          onChanged: (value) {
+            setState(() {
+              if (value.isEmpty) {
+                confirmPasswordError = null;
+              } else if (
+              value != passwordController.text) {
+                confirmPasswordError =
+                'Passwords do not match';
+              } else {
+                confirmPasswordError = null;
+              }
+            });
           },
+
           decoration: inputDecoration(
             'Re-enter password',
             isDesktop,
@@ -708,7 +950,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               onPressed: () {
                 setState(() {
-                  showConfirmPassword = !showConfirmPassword;
+                  showConfirmPassword =
+                  !showConfirmPassword;
                 });
               },
             ),
@@ -721,6 +964,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // HEADER
+
         Row(
           children: [
             IconButton(
@@ -764,7 +1008,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
         SizedBox(height: isDesktop ? 28 : 32),
 
-        // RESPONSIVE FIELDS
+
+        // ================= RESPONSIVE FIELDS =================
+
         if (isDesktop)
           LayoutBuilder(
             builder: (context, constraints) {
@@ -774,7 +1020,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               if (!useTwoColumns) {
                 return Column(
                   children: [
-                    for (int i = 0; i < fields.length; i++) ...[
+                    for (int i = 0;
+                    i < fields.length;
+                    i++) ...[
                       fields[i],
                       if (i != fields.length - 1)
                         const SizedBox(height: 20),
@@ -785,23 +1033,76 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
               return Column(
                 children: [
-                  for (int i = 0; i < fields.length; i += 2) ...[
-                    Row(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: fields[i]),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: i + 1 < fields.length
-                              ? fields[i + 1]
-                              : const SizedBox.shrink(),
+                  // FIRST NAME AND MIDDLE NAME
+                  Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: fields[0]),
+                      const SizedBox(width: 16),
+                      Expanded(child: fields[1]),
+                    ],
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // SURNAME AND STUDENT ID
+                  Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: fields[2]),
+                      const SizedBox(width: 16),
+                      Expanded(child: fields[3]),
+                    ],
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // EMAIL AND COURSE
+                  Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: fields[4]),
+                      const SizedBox(width: 16),
+                      Expanded(child: fields[5]),
+                    ],
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // YEAR LEVEL, CONFIRM PASSWORD
+                  // AND PASSWORD REQUIREMENTS
+                  Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      // LEFT COLUMN
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                          children: [
+                            // YEAR LEVEL
+                            fields[6],
+
+                            const SizedBox(height: 22),
+
+                            // CONFIRM PASSWORD
+                            fields[8],
+                          ],
                         ),
-                      ],
-                    ),
-                    if (i + 2 < fields.length)
-                      const SizedBox(height: 22),
-                  ],
+                      ),
+
+                      const SizedBox(width: 16),
+
+                      // RIGHT COLUMN
+                      Expanded(
+                        child: fields[7],
+                      ),
+                    ],
+                  ),
                 ],
               );
             },
@@ -809,7 +1110,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         else
           Column(
             children: [
-              for (int i = 0; i < fields.length; i++) ...[
+              for (int i = 0;
+              i < fields.length;
+              i++) ...[
                 fields[i],
                 if (i != fields.length - 1)
                   const SizedBox(height: 24),
@@ -818,6 +1121,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           ),
 
         // REGISTRATION ERROR
+
         if (registrationError != null) ...[
           const SizedBox(height: 24),
           Container(
@@ -831,7 +1135,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.error_outline,
@@ -856,11 +1161,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         SizedBox(height: isDesktop ? 30 : 40),
 
         // CREATE ACCOUNT BUTTON
+
         SizedBox(
           width: double.infinity,
           height: isDesktop ? 50 : 64,
           child: ElevatedButton(
-            onPressed: isLoading ? null : createAccount,
+            onPressed: isLoading
+                ? null
+                : createAccount,
             style: ElevatedButton.styleFrom(
               backgroundColor: blue,
               foregroundColor: Colors.white,
@@ -917,21 +1225,19 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 58,
-                  height: 58,
+                  width: 100,
+                  height: 100,
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(
-                      alpha: 0.12,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(
-                    Icons.school_rounded,
                     color: Colors.white,
-                    size: 30,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const AcadeaseLogo(
+                    size: 76,
                   ),
                 ),
 
@@ -1004,16 +1310,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               Expanded(
                 flex: 6,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
+                  padding:
+                  const EdgeInsets.symmetric(
                     horizontal: 30,
                     vertical: 35,
                   ),
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(
+                      constraints:
+                      const BoxConstraints(
                         maxWidth: 700,
                       ),
-                      child: buildRegistrationForm(true),
+                      child:
+                      buildRegistrationForm(
+                        true,
+                      ),
                     ),
                   ),
                 ),

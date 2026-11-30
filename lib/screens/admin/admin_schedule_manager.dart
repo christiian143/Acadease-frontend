@@ -19,7 +19,7 @@ class _AdminScheduleManagerState extends State<AdminScheduleManager> {
 
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000',
+    defaultValue: 'https://acadease-backend.onrender.com',
   );
 
   // Expected backend routes:
@@ -796,7 +796,7 @@ class _AdminScheduleManagerState extends State<AdminScheduleManager> {
           title: const Text('Disable appointment date?'),
           content: Text(
             'Disable $dateLabel for new appointments?\n\n'
-                '${affectedCount} confirmed appointments will be cancelled. Students will be emailed. '
+                '$affectedCount confirmed appointments will be cancelled. Students will be emailed. '
                 'Please confirm that these appointments should be cancelled.',
           ),
           actions: [

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'request_service_screen.dart';
 
@@ -27,15 +29,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
       ? const Color(0xFF253B60)
       : const Color(0xFFEAF1FF);
   Color get selectedText => scheme.onPrimary;
-
-  static const LinearGradient primaryGradient = LinearGradient(
-    colors: [
-      Color(0xFF2857D9),
-      Color(0xFF559BFF),
-    ],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
 
   // ================= SEARCH AND CATEGORY =================
 
@@ -133,10 +126,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Widget mobileHeader() {
     final canGoBack = Navigator.canPop(context);
 
-    return Container(
+    return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: primaryGradient,
+      decoration: BoxDecoration(
+        gradient: _auroraGradient(phase),
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -168,7 +161,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   // ================= CATEGORY BUTTON =================
@@ -575,22 +568,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ? 2
                 : 1;
 
-            return Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              children: [
-
-                // FIXED MOBILE NAVY HEADER
-
-                if (!isDesktop)
-                  mobileHeader(),
-
-                // SCROLLABLE CONTENT
-
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics:
-                    const AlwaysScrollableScrollPhysics(),
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!isDesktop) mobileHeader(),
+                  Padding(
                     padding: EdgeInsets.fromLTRB(
                       isDesktop ? 28 : 18,
                       isDesktop ? 26 : 18,
@@ -598,8 +582,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       25,
                     ),
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
 
                         // ORIGINAL DESKTOP HEADER
@@ -678,12 +661,80 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),
       ),
     );
   }
+}
+
+class _FlowingGradient extends StatefulWidget {
+  final Widget Function(double phase) builder;
+  const _FlowingGradient({required this.builder});
+
+  @override
+  State<_FlowingGradient> createState() => _FlowingGradientState();
+}
+
+class _FlowingGradientState extends State<_FlowingGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) => widget.builder(_controller.value),
+  );
+}
+
+Gradient _auroraGradient(double phase) {
+  final angle = phase * 2 * math.pi;
+
+  return LinearGradient(
+    begin: Alignment(
+      math.sin(angle) * 1.2,
+      -1.0 + math.cos(angle) * 0.5,
+    ),
+    end: Alignment(
+      -math.sin(angle) * 1.2,
+      1.0 - math.cos(angle) * 0.5,
+    ),
+    colors: const [
+      Color(0xFF102C78),
+      Color(0xFF2857D9),
+      Color(0xFF1685C9),
+      Color(0xFF3276ED),
+      Color(0xFF183C9E),
+    ],
+    stops: [
+      0.0,
+      0.25 + math.sin(angle) * 0.08,
+      0.50 + math.cos(angle) * 0.08,
+      0.75 + math.sin(angle) * 0.08,
+      1.0,
+    ],
+  );
 }
