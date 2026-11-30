@@ -2361,7 +2361,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: _movingGradient(primaryGradient, phase),
+        gradient: _breathingGradient(primaryGradient, phase),
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -2966,14 +2966,16 @@ class _FlowingGradientState extends State<_FlowingGradient>
   );
 }
 
-Gradient? _movingGradient(Gradient? gradient, double phase) {
-  if (gradient is! LinearGradient) return gradient;
-  final shift = 0.85 * math.sin(phase * 2 * math.pi);
+// Gently changes brightness without moving the gradient.
+Gradient _breathingGradient(LinearGradient gradient, double phase) {
+  final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
   return LinearGradient(
-    colors: gradient.colors,
+    colors: gradient.colors.map((color) =>
+    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
+    ).toList(),
     stops: gradient.stops,
-    begin: gradient.begin.add(Alignment(shift, shift)),
-    end: gradient.end.add(Alignment(shift, shift)),
+    begin: gradient.begin,
+    end: gradient.end,
     tileMode: gradient.tileMode,
     transform: gradient.transform,
   );

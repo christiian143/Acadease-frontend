@@ -129,7 +129,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
     return _FlowingGradient(builder: (phase) => Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: _auroraGradient(phase),
+        gradient: _breathingGradient(
+          const LinearGradient(
+            colors: [Color(0xFF2857D9), Color(0xFF559BFF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          phase,
+        ),
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -710,31 +717,16 @@ class _FlowingGradientState extends State<_FlowingGradient>
   );
 }
 
-Gradient _auroraGradient(double phase) {
-  final angle = phase * 2 * math.pi;
-
+Gradient _breathingGradient(LinearGradient gradient, double phase) {
+  final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
   return LinearGradient(
-    begin: Alignment(
-      math.sin(angle) * 1.2,
-      -1.0 + math.cos(angle) * 0.5,
-    ),
-    end: Alignment(
-      -math.sin(angle) * 1.2,
-      1.0 - math.cos(angle) * 0.5,
-    ),
-    colors: const [
-      Color(0xFF102C78),
-      Color(0xFF2857D9),
-      Color(0xFF1685C9),
-      Color(0xFF3276ED),
-      Color(0xFF183C9E),
-    ],
-    stops: [
-      0.0,
-      0.25 + math.sin(angle) * 0.08,
-      0.50 + math.cos(angle) * 0.08,
-      0.75 + math.sin(angle) * 0.08,
-      1.0,
-    ],
+    colors: gradient.colors.map((color) =>
+    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
+    ).toList(),
+    stops: gradient.stops,
+    begin: gradient.begin,
+    end: gradient.end,
+    tileMode: gradient.tileMode,
+    transform: gradient.transform,
   );
 }
