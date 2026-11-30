@@ -35,6 +35,8 @@ class _AdminActivityLogScreenState
   bool isUpdating = false;
 
   int selectedTab = 0;
+  DateTime? selectedActivityDate;
+  final TextEditingController activitySearchController = TextEditingController();
 
   String? errorMessage;
 
@@ -49,6 +51,12 @@ class _AdminActivityLogScreenState
   void initState() {
     super.initState();
     verifyAccess();
+  }
+
+  @override
+  void dispose() {
+    activitySearchController.dispose();
+    super.dispose();
   }
 
   // ================= VERIFY SUPER ADMIN =================
@@ -1086,57 +1094,214 @@ class _AdminActivityLogScreenState
 
   // ================= ACTIVITY HISTORY PANEL =================
 
+  // Use the same timestamp as the activity card and group in PHT.
+  DateTime? activityDateTime(Map<String, dynamic> activity) {
+    final value = activity['action'] == 'LOGIN'
+        ? activity['login_at'] ?? activity['timestamp']
+        : activity['timestamp'];
+    return DateTime.tryParse(value?.toString() ?? '')
+        ?.toUtc().add(const Duration(hours: 8));
+  }
+
+  DateTime dateOnly(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
+
+  DateTime get todayPht => dateOnly(
+      DateTime.now().toUtc().add(const Duration(hours: 8)));
+
+  String activityDateLabel(DateTime? date) {
+    if (date == null) return 'Unknown date';
+    final label = MaterialLocalizations.of(context).formatFullDate(date);
+    if (date == todayPht) return 'Today — $label';
+    if (date == DateTime(todayPht.year, todayPht.month, todayPht.day - 1)) {
+      return 'Yesterday — $label';
+    }
+    return label;
+  }
+
+  Future<void> selectActivityDate() async {
+    final today = todayPht;
+    var first = DateTime(2000);
+    for (final item in activities) {
+      final date = activityDateTime(Map<String, dynamic>.from(item as Map));
+      if (date != null && dateOnly(date).isBefore(first)) {
+        first = dateOnly(date);
+      }
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: selectedActivityDate ?? today,
+      currentDate: today,
+      firstDate: first,
+      lastDate: today,
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: green,
+            brightness: isDark ? Brightness.dark : Brightness.light,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    setState(() => selectedActivityDate = dateOnly(picked));
+  }
+
+  bool matchesActivitySearch(Map<String, dynamic> record) {
+    final query = activitySearchController.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    final email = record['admin_email']?.toString() ?? '';
+    final role = record['admin_role'] == 'super_admin'
+        ? 'Super Admin' : 'Regular Admin';
+    final names = <String>[record['admin_name']?.toString() ?? ''];
+    for (final item in accounts) {
+      if (item is Map && email.isNotEmpty &&
+          item['email']?.toString().toLowerCase() == email.toLowerCase()) {
+        names.add(item['display_name']?.toString() ?? '');
+      }
+    }
+    return [email, role, ...names].any(
+          (value) => value.toLowerCase().contains(query),
+    );
+  }
+
+  Widget buildActivitySearch() {
+    return SizedBox(
+      width: 280,
+      child: TextField(
+        controller: activitySearchController,
+        onChanged: (_) => setState(() {}),
+        style: TextStyle(color: textPrimary, fontSize: 13),
+        decoration: InputDecoration(
+          hintText: 'Search administrator...',
+          hintStyle: TextStyle(color: muted, fontSize: 13),
+          prefixIcon: Icon(Icons.search, color: brightGreen, size: 20),
+          suffixIcon: activitySearchController.text.isEmpty ? null : IconButton(
+            tooltip: 'Clear search',
+            icon: Icon(Icons.close, color: muted, size: 18),
+            onPressed: () => setState(() => activitySearchController.clear()),
+          ),
+          isDense: true,
+          filled: true,
+          fillColor: cardColor,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: border)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: brightGreen)),
+        ),
+      ),
+    );
+  }
+
   Widget buildActivityHistory() {
+    final records = activities.map((item) =>
+    Map<String, dynamic>.from(item as Map)).toList();
+    records.sort((a, b) {
+      final first = activityDateTime(a);
+      final second = activityDateTime(b);
+      if (first == null) return second == null ? 0 : 1;
+      if (second == null) return -1;
+      return second.compareTo(first);
+    });
+    final groups = <DateTime?, List<Map<String, dynamic>>>{};
+    for (final record in records) {
+      if (!matchesActivitySearch(record)) continue;
+      final timestamp = activityDateTime(record);
+      final day = timestamp == null ? null : dateOnly(timestamp);
+      if (selectedActivityDate != null && day != selectedActivityDate) {
+        continue;
+      }
+      groups.putIfAbsent(day, () => []).add(record);
+    }
+
     return panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Activity History',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 12,
+              children: [
+                Text('Activity History', style: TextStyle(
+                  color: textPrimary, fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                )),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 8,
+                  children: [
+                    buildActivitySearch(),
+                    OutlinedButton.icon(
+                      onPressed: selectActivityDate,
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(selectedActivityDate == null
+                          ? 'All dates'
+                          : MaterialLocalizations.of(context)
+                          .formatMediumDate(selectedActivityDate!)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: brightGreen,
+                        side: BorderSide(color: border),
+                      ),
+                    ),
+                    if (selectedActivityDate != null)
+                      TextButton(
+                        onPressed: () => setState(() => selectedActivityDate = null),
+                        child: Text('Clear filter', style: TextStyle(color: brightGreen)),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-
           const SizedBox(height: 7),
-
-          Text(
-            'Recent administrator login and account '
-                'management records. All times are in PHT.',
-            style: TextStyle(
-              color: muted,
-              fontSize: 13,
-            ),
-          ),
-
+          Text('Recent administrator login and account management records. '
+              'All times are in PHT. Search and date filters apply to loaded records.',
+              style: TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 20),
-
-          if (activities.isEmpty)
+          if (groups.isEmpty)
             Padding(
-              padding: EdgeInsets.all(30),
-              child: Center(
-                child: Text(
-                  'No activity records found.',
-                  style: TextStyle(color: muted),
-                ),
+              padding: const EdgeInsets.all(30),
+              child: Center(child: Text(
+                activitySearchController.text.trim().isNotEmpty
+                    ? 'No matching administrator activity found.'
+                    : selectedActivityDate == null
+                    ? 'No activity records found.'
+                    : 'No loaded activity records for this date.',
+                style: TextStyle(color: muted),
+              )),
+            ),
+          for (final group in groups.entries) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: brightGreen.withAlpha(18),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: border),
               ),
-            )
-          else
-            for (int i = 0; i < activities.length; i++) ...[
-              activityCard(
-                Map<String, dynamic>.from(
-                  activities[i] as Map,
-                ),
-              ),
-
-              if (i < activities.length - 1)
-                Divider(
-                  color: border,
-                  height: 1,
-                ),
+              child: Row(children: [
+                Icon(Icons.calendar_today_outlined, color: brightGreen, size: 18),
+                const SizedBox(width: 10),
+                Expanded(child: Text(activityDateLabel(group.key),
+                    style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))),
+                Text('${group.value.length} ${group.value.length == 1 ? "activity" : "activities"}',
+                    style: TextStyle(color: muted, fontSize: 12)),
+              ]),
+            ),
+            for (int i = 0; i < group.value.length; i++) ...[
+              activityCard(group.value[i]),
+              if (i < group.value.length - 1) Divider(color: border, height: 1),
             ],
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );
