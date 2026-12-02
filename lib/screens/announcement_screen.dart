@@ -3,7 +3,11 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
+import 'notifications_screen.dart';
+import 'notifications_dot.dart';
 
 class AnnouncementScreen extends StatefulWidget {
   const AnnouncementScreen({super.key});
@@ -40,12 +44,18 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   // ==========================================
 
   ColorScheme get scheme => Theme.of(context).colorScheme;
-  bool get isDark => Theme.of(context).brightness == Brightness.dark;
+
+  bool get isDark =>
+      Theme.of(context).brightness == Brightness.dark;
+
   Color get navy => scheme.onSurface;
   Color get blue => scheme.primary;
   Color get muted => scheme.onSurfaceVariant;
   Color get borderColor => scheme.outline;
-  Color get background => Theme.of(context).scaffoldBackgroundColor;
+
+  Color get background =>
+      Theme.of(context).scaffoldBackgroundColor;
+
   Color get categoryBackground => isDark
       ? const Color(0xFF253B60)
       : const Color(0xFFEAF1FF);
@@ -295,8 +305,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
       'Dec',
     ];
 
-    final hour =
-    date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
 
     final minute =
     date.minute.toString().padLeft(2, '0');
@@ -365,6 +374,19 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   }
 
   // ==========================================
+  // OPEN NOTIFICATIONS
+  // ==========================================
+
+  void showNotifications() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
+  // ==========================================
   // CATEGORY BUTTON
   // ==========================================
 
@@ -407,35 +429,99 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   }
 
   // ==========================================
-  // MOBILE NAVY HEADER
+  // MOBILE NOTIFICATION BELL
+  // ==========================================
+
+  Widget notificationButton() {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Center(
+        child: NotificationDot(
+          child: IconButton(
+            tooltip: 'Notifications',
+            onPressed: showNotifications,
+            icon: const Icon(
+              Icons.notifications_none,
+              color: Color(0xFF071E42),
+              size: 26,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // ENHANCED MOBILE HEADER
   // ==========================================
 
   Widget mobileHeader() {
-    return _FlowingGradient(builder: (phase) => Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: _breathingGradient(
-          const LinearGradient(
-            colors: [Color(0xFF2857D9), Color(0xFF559BFF)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+    return _FlowingGradient(
+      builder: (phase) => Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          gradient: _breathingGradient(
+            const LinearGradient(
+              colors: [
+                Color(0xFF2857D9),
+                Color(0xFF559BFF),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            phase,
           ),
-          phase,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 22,
+          vertical: 22,
+        ),
+        child: Row(
+          children: [
+            // ANNOUNCEMENT ICON
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.campaign_outlined,
+                color: Colors.white,
+                size: 27,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // HEADER TITLE
+            const Expanded(
+              child: Text(
+                'Announcements',
+                maxLines: 2,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 10),
+
+            // NOTIFICATION BELL
+            notificationButton(),
+          ],
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 22,
-        vertical: 22,
-      ),
-      child: const Text(
-        'Announcements',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ));
+    );
   }
 
   // ==========================================
@@ -457,7 +543,6 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
       ),
     );
 
-    // Mark announcement as read in Firestore.
     if (announcementId.isNotEmpty) {
       markAnnouncementAsRead(announcementId);
     }
@@ -517,8 +602,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            // FULL-WIDTH LIGHT BLUE CATEGORY HEADER
+            // CATEGORY HEADER
             Ink(
               width: double.infinity,
               color: categoryBackground,
@@ -550,16 +634,12 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
             // ANNOUNCEMENT CONTENT
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                18,
-                16,
-                18,
-                18,
+                18, 16, 18, 18,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
-                  // ANNOUNCEMENT TITLE
+                  // TITLE
                   Text(
                     title,
                     maxLines: 2,
@@ -584,7 +664,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
 
                   const SizedBox(height: 12),
 
-                  // ANNOUNCEMENT DESCRIPTION
+                  // DESCRIPTION
                   ConstrainedBox(
                     constraints: const BoxConstraints(
                       minHeight: 55,
@@ -704,8 +784,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
 
                   const Spacer(),
 
-                  if (isUnread)
-                    unreadIndicator(),
+                  if (isUnread) unreadIndicator(),
                 ],
               ),
 
@@ -926,8 +1005,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: items.length,
-        gridDelegate:
-        SliverGridDelegateWithFixedCrossAxisCount(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
@@ -984,6 +1062,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (!isDesktop) mobileHeader(),
+
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       isDesktop ? 28 : 22,
@@ -992,7 +1071,8 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                       25,
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
                       children: [
                         // ORIGINAL DESKTOP HEADER
                         if (isDesktop) ...[
@@ -1121,14 +1201,18 @@ class AnnouncementDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
     final navy = scheme.onSurface;
     final blue = scheme.primary;
     final muted = scheme.onSurfaceVariant;
     final background = theme.scaffoldBackgroundColor;
     final borderColor = scheme.outline;
-    final categoryBackground = theme.brightness == Brightness.dark
+
+    final categoryBackground =
+    theme.brightness == Brightness.dark
         ? const Color(0xFF253B60)
         : const Color(0xFFEAF1FF);
+
     final category =
     (announcement['category'] ?? 'General').toString();
 
@@ -1169,6 +1253,7 @@ class AnnouncementDetailScreen extends StatelessWidget {
           ),
         ),
       ),
+
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isDesktop =
@@ -1200,7 +1285,6 @@ class AnnouncementDetailScreen extends StatelessWidget {
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
-
                       // CATEGORY
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -1316,25 +1400,42 @@ class AnnouncementDetailScreen extends StatelessWidget {
   }
 }
 
+// ==========================================
+// ENHANCED BREATHING ANIMATION
+// ==========================================
+
 class _FlowingGradient extends StatefulWidget {
   final Widget Function(double phase) builder;
-  const _FlowingGradient({required this.builder});
+
+  const _FlowingGradient({
+    required this.builder,
+  });
 
   @override
-  State<_FlowingGradient> createState() => _FlowingGradientState();
+  State<_FlowingGradient> createState() =>
+      _FlowingGradientState();
 }
 
 class _FlowingGradientState extends State<_FlowingGradient>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+
+  late final AnimationController _controller =
+  AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 10),
+    duration: const Duration(seconds: 7),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+
+    final disableAnimations =
+        MediaQuery.of(context).disableAnimations;
+
+    final tickerEnabled =
+        TickerMode.valuesOf(context).enabled;
+
+    if (disableAnimations || !tickerEnabled) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
@@ -1349,18 +1450,35 @@ class _FlowingGradientState extends State<_FlowingGradient>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, child) => widget.builder(_controller.value),
-  );
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return widget.builder(_controller.value);
+      },
+    );
+  }
 }
 
-Gradient _breathingGradient(LinearGradient gradient, double phase) {
-  final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
+// ==========================================
+// BREATHING GRADIENT COLORS
+// ==========================================
+
+Gradient _breathingGradient(
+    LinearGradient gradient,
+    double phase,
+    ) {
+  final breath =
+      (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
+
   return LinearGradient(
-    colors: gradient.colors.map((color) =>
-    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
-    ).toList(),
+    colors: gradient.colors.map((color) {
+      return Color.lerp(
+        color,
+        const Color(0xFF102C78),
+        breath * 0.55,
+      )!;
+    }).toList(),
     stops: gradient.stops,
     begin: gradient.begin,
     end: gradient.end,

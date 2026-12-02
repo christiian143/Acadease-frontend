@@ -43,40 +43,43 @@
 
 <body>
 
-<!-- Flutter application -->
-<script src="flutter_bootstrap.js" async></script>
-
 <!-- Firebase Cloud Messaging service worker -->
 <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', async () => {
-      try {
-        const registration =
-          await navigator.serviceWorker.register(
-            '/firebase-messaging-sw.js',
-            {
-               scope: '/firebase-cloud-messsaging-push-scope'
-            }
-         );
+  window.acadeaseMessagingReady = (async () => {
+    if (!('serviceWorker' in navigator)) {
+      return null;
+    }
 
-        window.acadeaseMessagingRegistration =
-          registration;
-
-        console.log(
-          'Acadease Firebase Messaging ' +
-          'service worker registered.'
+    try {
+      const registration =
+        await navigator.serviceWorker.register(
+          '/firebase-messaging-sw.js',
+          {
+            scope: '/firebase-cloud-messsaging-push-scope'
+          }
         );
 
-      } catch (error) {
-        console.error(
-          'Firebase Messaging service worker ' +
-          'registration failed:',
-          error
-        );
-      }
-    });
-  }
+      window.acadeaseMessagingRegistration = registration;
+
+      console.log(
+        'Acadease Firebase Messaging service worker registered.'
+      );
+
+      return registration;
+
+    } catch (error) {
+      console.error(
+        'Firebase Messaging registration failed:',
+        error
+      );
+
+      return null;
+    }
+  })();
 </script>
+
+<!-- Flutter application -->
+<script src="flutter_bootstrap.js" async></script>
 
 </body>
 </html>

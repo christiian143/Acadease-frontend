@@ -17,6 +17,27 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+messaging.onBackgroundMessage((payload) => {
+  console.log('[Acadease] Background message:', payload);
+
+  // Avoid duplicate notifications when Firebase
+  // automatically displays a notification payload.
+  if (payload.notification) {
+    return;
+  }
+
+  const title = payload.data?.title || 'Acadease';
+
+  const options = {
+    body: payload.data?.body || 'You have a new notification.',
+    icon: '/favicon.png',
+    badge: '/favicon.png',
+    data: payload.data || {}
+  };
+
+  return self.registration.showNotification(title, options);
+});
+
 // Firebase Messaging can receive background push messages.
 // We will configure notification behavior and click handling
 // when we connect the FastAPI notification sender.

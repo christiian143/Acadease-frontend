@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'request_service_screen.dart';
+import 'notifications_screen.dart';
+import 'notifications_dot.dart';
 
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({super.key});
@@ -138,31 +141,57 @@ class _ServicesScreenState extends State<ServicesScreen> {
           phase,
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 22,
-        vertical: 22,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
       child: Row(
         children: [
-          if (canGoBack) ...[
+          if (canGoBack)
             IconButton(
               tooltip: 'Back',
               onPressed: () => Navigator.maybePop(context),
-              icon: Icon(
-                Icons.arrow_back,
-                color: Colors.white,
-              ),
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
             ),
-            const SizedBox(width: 8),
-          ],
-
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.description_outlined,
+                color: Colors.white, size: 25),
+          ),
+          const SizedBox(width: 12),
           const Expanded(
             child: Text(
               'Registrar Services',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: NotificationDot(
+                child: IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.notifications_none,
+                      color: Color(0xFF071E42), size: 26),
+                ),
               ),
             ),
           ),
@@ -690,13 +719,13 @@ class _FlowingGradientState extends State<_FlowingGradient>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 10),
+    duration: const Duration(seconds: 7),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.valuesOf(context).enabled) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
@@ -721,7 +750,7 @@ Gradient _breathingGradient(LinearGradient gradient, double phase) {
   final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
   return LinearGradient(
     colors: gradient.colors.map((color) =>
-    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
+    Color.lerp(color, const Color(0xFF102C78), breath * 0.55)!
     ).toList(),
     stops: gradient.stops,
     begin: gradient.begin,

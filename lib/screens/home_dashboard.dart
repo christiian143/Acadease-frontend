@@ -2358,82 +2358,84 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildMobileHeader() {
-    return _FlowingGradient(builder: (phase) => Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: _breathingGradient(primaryGradient, phase),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 22,
-        vertical: 22,
-      ),
-      child: Row(
-        crossAxisAlignment:
-        CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              children: [
-
-                // CURRENT DATE
-                Text(
-                  currentDate,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // GREETING
-                Text(
-                  greeting,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+    return _FlowingGradient(
+        duration: const Duration(seconds: 7),
+        builder: (phase) => Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: _breathingGradient(primaryGradient, phase),
           ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 22,
+            vertical: 22,
+          ),
+          child: Row(
+            crossAxisAlignment:
+            CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
 
-          const SizedBox(width: 8,),
+                    // CURRENT DATE
+                    Text(
+                      currentDate,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
 
-          // WEATHER ICON
-          buildWeatherIcon(),
+                    const SizedBox(height: 8),
 
-          const SizedBox(width: 8,),
+                    // GREETING
+                    Text(
+                      greeting,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
-          // NOTIFICATION BUTTON
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius:
-              BorderRadius.circular(14),
-            ),
-            child: Center(
-              child: NotificationDot(
-                child: IconButton(
-                  tooltip: 'Notifications',
-                  onPressed: showNotifications,
-                  icon: Icon(
-                    Icons.notifications_none,
-                    color: headerNavy,
-                    size: 26,
+              const SizedBox(width: 8,),
+
+              // WEATHER ICON
+              buildWeatherIcon(),
+
+              const SizedBox(width: 8,),
+
+              // NOTIFICATION BUTTON
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius:
+                  BorderRadius.circular(14),
+                ),
+                child: Center(
+                  child: NotificationDot(
+                    child: IconButton(
+                      tooltip: 'Notifications',
+                      onPressed: showNotifications,
+                      icon: Icon(
+                        Icons.notifications_none,
+                        color: headerNavy,
+                        size: 26,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    ));
+        ));
   }
 
   // ==========================================
@@ -2966,12 +2968,12 @@ class _FlowingGradientState extends State<_FlowingGradient>
   );
 }
 
-// Gently changes brightness without moving the gradient.
+// Enhanced mobile breathing: smooth, visible color changes.
 Gradient _breathingGradient(LinearGradient gradient, double phase) {
   final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
   return LinearGradient(
     colors: gradient.colors.map((color) =>
-    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
+    Color.lerp(color, const Color(0xFF102C78), breath * 0.55)!
     ).toList(),
     stops: gradient.stops,
     begin: gradient.begin,

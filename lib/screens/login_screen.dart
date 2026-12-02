@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import 'create_account_screen.dart';
 import 'home_dashboard.dart';
 import 'acadease_logo.dart';
@@ -171,7 +172,10 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return const _ForgotPasswordDialog();
+        return Theme(
+          data: AppTheme.lightTheme,
+          child: const _ForgotPasswordDialog(),
+        );
       },
     );
   }
@@ -183,11 +187,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDesktop =
         MediaQuery.sizeOf(context).width >= 800;
 
-    return Scaffold(
-      backgroundColor: background,
-      body: isDesktop
-          ? _buildDesktopLayout()
-          : _buildMobileLayout(),
+    return Theme(
+      data: AppTheme.lightTheme,
+      child: Scaffold(
+        backgroundColor: background,
+        body: isDesktop
+            ? _buildDesktopLayout()
+            : _buildMobileLayout(),
+      ),
     );
   }
 

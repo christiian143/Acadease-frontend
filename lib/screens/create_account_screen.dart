@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 
 import 'acadease_logo.dart';
 
@@ -149,7 +151,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             color: color,
             size: isDesktop ? 15 : 17,
           ),
+
           const SizedBox(width: 8),
+
           Expanded(
             child: Text(
               label,
@@ -231,11 +235,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
           if (isPasswordStrong) ...[
             const SizedBox(height: 4),
+
             const Divider(
               color: Color(0xFFB7DFC3),
               height: 12,
             ),
+
             const SizedBox(height: 4),
+
             Row(
               children: [
                 const Icon(
@@ -243,7 +250,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   color: Color(0xFF16803C),
                   size: 17,
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: Text(
                     'All password requirements met',
@@ -274,16 +283,24 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
     return InputDecoration(
       hintText: hint,
+
+      // FIXED READABLE HINT COLOR
       hintStyle: TextStyle(
-        color: const Color(0xFF9CA5B5),
+        color: const Color(0xFF687A99),
         fontSize: isDesktop ? 13 : 15,
       ),
+
       filled: true,
       fillColor: Colors.white,
+
+      prefixIconColor: navy,
+      suffixIconColor: navy,
+
       contentPadding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 15 : 20,
         vertical: isDesktop ? 16 : 20,
       ),
+
       enabledBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(
@@ -291,6 +308,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           width: 1.5,
         ),
       ),
+
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(
@@ -298,12 +316,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           width: 1.5,
         ),
       ),
+
       errorBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: const BorderSide(
           color: Colors.red,
         ),
       ),
+
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: const BorderSide(
@@ -341,8 +361,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLabel(label, isDesktop),
+
         SizedBox(height: isDesktop ? 8 : 12),
+
         child,
+
         if (error != null) errorLabel(error),
       ],
     );
@@ -370,15 +393,24 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         enabled: !isLoading,
         textCapitalization: capitalization,
         keyboardType: keyboardType,
+
+        // FIXED TEXT COLOR
+        cursorColor: blue,
         style: TextStyle(
+          color: navy,
           fontSize: isDesktop ? 13 : 15,
         ),
+
         onChanged: (_) {
           if (error != null && clearError != null) {
             clearError();
           }
         },
-        decoration: inputDecoration(hint, isDesktop),
+
+        decoration: inputDecoration(
+          hint,
+          isDesktop,
+        ),
       ),
     );
   }
@@ -397,19 +429,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       initialValue: value,
       isExpanded: true,
 
-      // Keep dropdown readable in both system themes.
       dropdownColor: Colors.white,
       borderRadius: BorderRadius.circular(12),
 
       hint: Text(
         hint,
         style: TextStyle(
-          color: const Color(0xFF9CA5B5),
+          color: const Color(0xFF687A99),
           fontSize: isDesktop ? 13 : 15,
         ),
       ),
 
-      decoration: inputDecoration(hint, isDesktop),
+      decoration: inputDecoration(
+        hint,
+        isDesktop,
+      ),
 
       icon: Icon(
         Icons.keyboard_arrow_down,
@@ -439,7 +473,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       onChanged: isLoading ? null : onChanged,
     );
   }
-
 
   // ================= VALIDATION =================
 
@@ -648,63 +681,89 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: Row(
-            children: [
-              const Icon(
-                Icons.mark_email_read_outlined,
-                color: Color(0xFF2857D9),
-                size: 27,
+        // ALWAYS USE LIGHT MODE FOR THIS DIALOG
+        return Theme(
+          data: AppTheme.lightTheme,
+          child: AlertDialog(
+            backgroundColor: Colors.white,
+
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+
+            title: Row(
+              children: [
+                const Icon(
+                  Icons.mark_email_read_outlined,
+                  color: Color(0xFF2857D9),
+                  size: 27,
+                ),
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: Text(
+                    'Account Created!',
+                    style: TextStyle(
+                      color: navy,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            content: Text(
+              'Your account has been created '
+                  'successfully!\n\n'
+                  'A verification email has been requested '
+                  'for your registered email address.\n\n'
+                  'Please open your inbox, click the '
+                  'verification link, and return to '
+                  'Acadease to log in.\n\n'
+                  'Check your spam folder if needed.',
+              style: TextStyle(
+                color: navy,
+                fontSize: 14,
+                height: 1.6,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Account Created!',
+            ),
+
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text(
+                  'Back to Login',
                   style: TextStyle(
-                    color: navy,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Your account has been created '
-                'successfully!\n\n'
-                'A verification email has been requested '
-                'for your registered email address.\n\n'
-                'Please open your inbox, click the '
-                'verification link, and return to '
-                'Acadease to log in.\n\n'
-                'Check your spam folder if needed.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.6,
-            ),
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: blue,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Back to Login'),
-            ),
-          ],
         );
       },
     );
 
     if (!mounted) return;
 
-    Navigator.pop(context);
+    // Allow the registration route to close.
+    setState(() {
+      isLoading = false;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    });
   }
 
   // ================= REGISTRATION FORM =================
@@ -773,17 +832,25 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           enabled: !isLoading,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
-          autofillHints: const [AutofillHints.email],
+          autofillHints: const [
+            AutofillHints.email,
+          ],
           autocorrect: false,
           textCapitalization: TextCapitalization.none,
+
+          // FIXED EMAIL TEXT COLOR
+          cursorColor: blue,
           style: TextStyle(
+            color: navy,
             fontSize: isDesktop ? 13 : 15,
           ),
+
           onChanged: (_) {
             if (emailError != null) {
               setState(() => emailError = null);
             }
           },
+
           decoration: inputDecoration(
             'Enter your email address',
             isDesktop,
@@ -853,14 +920,19 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               enableSuggestions: false,
               autocorrect: false,
               textCapitalization: TextCapitalization.none,
+
               autofillHints: const [
                 AutofillHints.newPassword,
               ],
+
+              // FIXED PASSWORD TEXT COLOR
+              cursorColor: blue,
               style: TextStyle(
+                color: navy,
                 fontSize: isDesktop ? 13 : 15,
               ),
 
-              // Update requirements while typing.
+              // UPDATE REQUIREMENTS WHILE TYPING
 
               onChanged: (_) {
                 setState(() {
@@ -886,8 +958,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     showPassword
                         ? Icons.visibility_off
                         : Icons.visibility,
+                    color: navy,
                     size: 20,
                   ),
+
                   onPressed: () {
                     setState(() {
                       showPassword = !showPassword;
@@ -917,11 +991,15 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           enableSuggestions: false,
           autocorrect: false,
           textCapitalization: TextCapitalization.none,
+
+          // FIXED CONFIRM PASSWORD TEXT COLOR
+          cursorColor: blue,
           style: TextStyle(
+            color: navy,
             fontSize: isDesktop ? 13 : 15,
           ),
 
-          // Check if both passwords match.
+          // CHECK IF BOTH PASSWORDS MATCH
 
           onChanged: (value) {
             setState(() {
@@ -946,8 +1024,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 showConfirmPassword
                     ? Icons.visibility_off
                     : Icons.visibility,
+                color: navy,
                 size: 20,
               ),
+
               onPressed: () {
                 setState(() {
                   showConfirmPassword =
@@ -971,13 +1051,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               onPressed: isLoading
                   ? null
                   : () => Navigator.pop(context),
+
               icon: Icon(
                 Icons.arrow_back,
                 color: navy,
                 size: isDesktop ? 20 : 26,
               ),
             ),
+
             const SizedBox(width: 8),
+
             Expanded(
               child: Text(
                 'Create student account',
@@ -997,6 +1080,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           padding: EdgeInsets.only(
             left: isDesktop ? 48 : 0,
           ),
+
           child: Text(
             'Fill in your information to get started.',
             style: TextStyle(
@@ -1007,7 +1091,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
 
         SizedBox(height: isDesktop ? 28 : 32),
-
 
         // ================= RESPONSIVE FIELDS =================
 
@@ -1020,10 +1103,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               if (!useTwoColumns) {
                 return Column(
                   children: [
-                    for (int i = 0;
+                    for (
+                    int i = 0;
                     i < fields.length;
-                    i++) ...[
+                    i++
+                    ) ...[
                       fields[i],
+
                       if (i != fields.length - 1)
                         const SizedBox(height: 20),
                     ],
@@ -1034,39 +1120,60 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               return Column(
                 children: [
                   // FIRST NAME AND MIDDLE NAME
+
                   Row(
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: fields[0]),
+                      Expanded(
+                        child: fields[0],
+                      ),
+
                       const SizedBox(width: 16),
-                      Expanded(child: fields[1]),
+
+                      Expanded(
+                        child: fields[1],
+                      ),
                     ],
                   ),
 
                   const SizedBox(height: 22),
 
                   // SURNAME AND STUDENT ID
+
                   Row(
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: fields[2]),
+                      Expanded(
+                        child: fields[2],
+                      ),
+
                       const SizedBox(width: 16),
-                      Expanded(child: fields[3]),
+
+                      Expanded(
+                        child: fields[3],
+                      ),
                     ],
                   ),
 
                   const SizedBox(height: 22),
 
                   // EMAIL AND COURSE
+
                   Row(
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: fields[4]),
+                      Expanded(
+                        child: fields[4],
+                      ),
+
                       const SizedBox(width: 16),
-                      Expanded(child: fields[5]),
+
+                      Expanded(
+                        child: fields[5],
+                      ),
                     ],
                   ),
 
@@ -1074,22 +1181,26 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
                   // YEAR LEVEL, CONFIRM PASSWORD
                   // AND PASSWORD REQUIREMENTS
+
                   Row(
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
                       // LEFT COLUMN
+
                       Expanded(
                         child: Column(
                           crossAxisAlignment:
                           CrossAxisAlignment.start,
                           children: [
                             // YEAR LEVEL
+
                             fields[6],
 
                             const SizedBox(height: 22),
 
                             // CONFIRM PASSWORD
+
                             fields[8],
                           ],
                         ),
@@ -1098,6 +1209,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       const SizedBox(width: 16),
 
                       // RIGHT COLUMN
+
                       Expanded(
                         child: fields[7],
                       ),
@@ -1110,23 +1222,28 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         else
           Column(
             children: [
-              for (int i = 0;
+              for (
+              int i = 0;
               i < fields.length;
-              i++) ...[
+              i++
+              ) ...[
                 fields[i],
+
                 if (i != fields.length - 1)
                   const SizedBox(height: 24),
               ],
             ],
           ),
 
-        // REGISTRATION ERROR
+        // ================= REGISTRATION ERROR =================
 
         if (registrationError != null) ...[
           const SizedBox(height: 24),
+
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
+
             decoration: BoxDecoration(
               color: const Color(0xFFFFF1F1),
               borderRadius: BorderRadius.circular(12),
@@ -1134,6 +1251,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 color: const Color(0xFFF5C2C2),
               ),
             ),
+
             child: Row(
               crossAxisAlignment:
               CrossAxisAlignment.start,
@@ -1143,7 +1261,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   color: Colors.red,
                   size: 20,
                 ),
+
                 const SizedBox(width: 10),
+
                 Expanded(
                   child: Text(
                     registrationError!,
@@ -1160,25 +1280,35 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
         SizedBox(height: isDesktop ? 30 : 40),
 
-        // CREATE ACCOUNT BUTTON
+        // ================= CREATE ACCOUNT BUTTON =================
 
         SizedBox(
           width: double.infinity,
           height: isDesktop ? 50 : 64,
+
           child: ElevatedButton(
             onPressed: isLoading
                 ? null
                 : createAccount,
+
             style: ElevatedButton.styleFrom(
               backgroundColor: blue,
               foregroundColor: Colors.white,
+
+              disabledBackgroundColor:
+              const Color(0xFF809BE5),
+
+              disabledForegroundColor: Colors.white,
+
               elevation: 0,
+
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
                   isDesktop ? 12 : 20,
                 ),
               ),
             ),
+
             child: isLoading
                 ? const SizedBox(
               width: 24,
@@ -1191,6 +1321,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 : Text(
               'Create Account',
               style: TextStyle(
+                color: Colors.white,
                 fontSize: isDesktop ? 16 : 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -1208,10 +1339,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(45),
+
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               maxWidth: 380,
             ),
+
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment:
@@ -1221,10 +1354,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   width: 100,
                   height: 100,
                   padding: const EdgeInsets.all(12),
+
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius:
+                    BorderRadius.circular(18),
                   ),
+
                   child: const AcadeaseLogo(
                     size: 76,
                   ),
@@ -1284,48 +1420,63 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
     final isDesktop = screenWidth >= 900;
 
-    return PopScope(
-      canPop: !isLoading,
-      child: Scaffold(
-        backgroundColor: background,
-        body: SafeArea(
-          child: isDesktop
-              ? Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: buildBrandingPanel(),
-              ),
-              Expanded(
-                flex: 6,
-                child: SingleChildScrollView(
-                  padding:
-                  const EdgeInsets.symmetric(
-                    horizontal: 30,
-                    vertical: 35,
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints:
-                      const BoxConstraints(
-                        maxWidth: 700,
-                      ),
-                      child:
-                      buildRegistrationForm(
-                        true,
+    // FORCE LIGHT MODE FOR CREATE ACCOUNT.
+    // DOES NOT CHANGE THE STUDENT'S SAVED THEME.
+
+    return Theme(
+      data: AppTheme.lightTheme,
+
+      child: PopScope(
+        canPop: !isLoading,
+
+        child: Scaffold(
+          backgroundColor: background,
+
+          body: SafeArea(
+            child: isDesktop
+                ? Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: buildBrandingPanel(),
+                ),
+
+                Expanded(
+                  flex: 6,
+
+                  child: SingleChildScrollView(
+                    padding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 30,
+                      vertical: 35,
+                    ),
+
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints:
+                        const BoxConstraints(
+                          maxWidth: 700,
+                        ),
+
+                        child:
+                        buildRegistrationForm(
+                          true,
+                        ),
                       ),
                     ),
                   ),
                 ),
+              ],
+            )
+                : SingleChildScrollView(
+              padding:
+              const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: 24,
               ),
-            ],
-          )
-              : SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: 24,
+
+              child: buildRegistrationForm(false),
             ),
-            child: buildRegistrationForm(false),
           ),
         ),
       ),
@@ -1333,19 +1484,31 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 }
 
+// =====================================================
+// DESKTOP AURORA ANIMATION
+// =====================================================
 
-// Animates the desktop branding background independently of the registration form.
+// Animates the desktop branding background
+// independently of the registration form.
+
 class _RegistrationAuroraGlow extends StatefulWidget {
   final Widget child;
-  const _RegistrationAuroraGlow({required this.child});
+
+  const _RegistrationAuroraGlow({
+    required this.child,
+  });
 
   @override
-  State<_RegistrationAuroraGlow> createState() => _RegistrationAuroraGlowState();
+  State<_RegistrationAuroraGlow> createState() =>
+      _RegistrationAuroraGlowState();
 }
 
-class _RegistrationAuroraGlowState extends State<_RegistrationAuroraGlow>
+class _RegistrationAuroraGlowState
+    extends State<_RegistrationAuroraGlow>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+
+  late final AnimationController _controller =
+  AnimationController(
     vsync: this,
     duration: const Duration(seconds: 12),
   );
@@ -1353,7 +1516,9 @@ class _RegistrationAuroraGlowState extends State<_RegistrationAuroraGlow>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+
+    if (MediaQuery.of(context).disableAnimations ||
+        !TickerMode.valuesOf(context).enabled) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
@@ -1373,50 +1538,91 @@ class _RegistrationAuroraGlowState extends State<_RegistrationAuroraGlow>
       fit: StackFit.expand,
       children: [
         RepaintBoundary(
-          child: CustomPaint(painter: _RegistrationAuroraPainter(_controller)),
+          child: CustomPaint(
+            painter: _RegistrationAuroraPainter(
+              _controller,
+            ),
+          ),
         ),
+
         widget.child,
       ],
     );
   }
 }
 
+// ================= AURORA PAINTER =================
+
 class _RegistrationAuroraPainter extends CustomPainter {
   final Animation<double> phase;
-  _RegistrationAuroraPainter(this.phase) : super(repaint: phase);
+
+  _RegistrationAuroraPainter(this.phase)
+      : super(repaint: phase);
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final angle = phase.value * 2 * math.pi;
-    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF132B58), Color(0xFF244DB4)],
-    ).createShader(rect));
 
-    void glow(Alignment center, Color color, double radius) {
-      canvas.drawRect(rect, Paint()..shader = RadialGradient(
-        center: center,
-        radius: radius,
-        colors: [color, color.withValues(alpha: 0)],
-        stops: const [0.0, 1.0],
-      ).createShader(rect));
+    final angle = phase.value * 2 * math.pi;
+
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF132B58),
+            Color(0xFF244DB4),
+          ],
+        ).createShader(rect),
+    );
+
+    void glow(
+        Alignment center,
+        Color color,
+        double radius,
+        ) {
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            center: center,
+            radius: radius,
+            colors: [
+              color,
+              color.withValues(alpha: 0),
+            ],
+            stops: const [
+              0.0,
+              1.0,
+            ],
+          ).createShader(rect),
+      );
     }
 
     glow(
-      Alignment(-0.45 + 0.65 * math.sin(angle),
-          -0.65 + 0.55 * math.cos(angle)),
-      const Color(0xB32865E6), 1.35,
+      Alignment(
+        -0.45 + 0.65 * math.sin(angle),
+        -0.65 + 0.55 * math.cos(angle),
+      ),
+      const Color(0xB32865E6),
+      1.35,
     );
+
     glow(
-      Alignment(0.65 - 0.55 * math.sin(angle),
-          0.65 - 0.65 * math.cos(angle)),
-      const Color(0x881384BC), 1.25,
+      Alignment(
+        0.65 - 0.55 * math.sin(angle),
+        0.65 - 0.65 * math.cos(angle),
+      ),
+      const Color(0x881384BC),
+      1.25,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _RegistrationAuroraPainter oldDelegate) =>
+  bool shouldRepaint(
+      covariant _RegistrationAuroraPainter oldDelegate,
+      ) =>
       oldDelegate.phase != phase;
 }

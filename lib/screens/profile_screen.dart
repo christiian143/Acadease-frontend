@@ -1,14 +1,15 @@
 import 'dart:math' as math;
-
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../services/fcm_service.dart';
-
 import '../theme/theme_controller.dart';
+import 'notifications_dot.dart';
+import 'notifications_screen.dart';
 
 const Color _blue = Color(0xFF2859D9);
 
@@ -34,7 +35,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-
   // ================= DYNAMIC THEME COLORS =================
 
   bool get isDark =>
@@ -77,6 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool enablingPhoneNotifications = false;
   bool phoneNotificationsReady = false;
+  bool checkingPhoneNotifications = true;
 
   User? get currentUser => FirebaseAuth.instance.currentUser;
 
@@ -122,6 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       phoneNotificationsReady = false;
       enablingPhoneNotifications = false;
+      checkingPhoneNotifications = uid != null;
     });
 
     if (uid == null) {
@@ -136,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Future.wait([
       _loadStudent(uid),
       _loadPreferences(uid),
+      _loadPhoneNotificationStatus(uid),
     ]);
   }
 
@@ -269,13 +272,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // FIREBASE CLOUD MESSAGING
   // =====================================================
 
+  Future<void> _loadPhoneNotificationStatus(String uid) async {
+    try {
+      final enabled = await FcmService.isNotificationsEnabled();
+      if (!mounted || loadedUid != uid) return;
+      setState(() => phoneNotificationsReady = enabled);
+    } catch (error) {
+      debugPrint('Notification status error: $error');
+      if (!mounted || loadedUid != uid) return;
+      setState(() => phoneNotificationsReady = false);
+    } finally {
+      if (mounted && loadedUid == uid) {
+        setState(() => checkingPhoneNotifications = false);
+      }
+    }
+  }
+
   Future<void> _enablePhoneNotifications() async {
     final uid = currentUser?.uid;
 
-    if (uid == null || enablingPhoneNotifications) {
+    if (uid == null) {
       _message('Please sign in to enable phone notifications.');
       return;
     }
+
+    if (enablingPhoneNotifications || checkingPhoneNotifications || loadedUid != uid) return;
 
     setState(() => enablingPhoneNotifications = true);
 
@@ -287,17 +308,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (token == null || token.isEmpty) {
         setState(() => phoneNotificationsReady = false);
 
-        _message(
-            'Failed.'
-        );
+        _message(FcmService.lastError ?? 'Unable to enable notifications.');
         return;
       }
 
       setState(() => phoneNotificationsReady = true);
 
-      _message(
-          'Notification enabled successfully.'
-      );
+      _message('Notification enabled successfully.');
     } catch (error) {
       debugPrint('Phone notification setup error: $error');
 
@@ -506,6 +523,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: primaryText,
           ),
         ),
+
         const SizedBox(height: 6),
 
         if (profileError != null)
@@ -514,7 +532,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             textAlign: desktop
                 ? TextAlign.start
                 : TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.redAccent,
               fontSize: 12,
             ),
@@ -532,7 +550,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: secondaryText,
             ),
           ),
+
           const SizedBox(height: 6),
+
           Text(
             loadingProfile ? '' : studentYear,
             style: TextStyle(
@@ -561,7 +581,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-
           // DESKTOP PROFILE DESIGN
           if (desktop)
             Padding(
@@ -587,7 +606,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Stack(
                 alignment: Alignment.topCenter,
                 children: [
-
                   // GRADIENT BACKGROUND
                   Positioned(
                     top: 0,
@@ -595,7 +613,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     right: 0,
                     child: Container(
                       height: 110,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         gradient: _primaryGradient,
                       ),
                     ),
@@ -643,15 +661,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     studentData == null
                     ? null
                     : _viewProfile,
-                icon: Icon(
+                icon: const Icon(
                   Icons.visibility_outlined,
                 ),
-                label: Text('View Profile'),
+                label: const Text('View Profile'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: softBlue,
                   foregroundColor: accentColor,
-                  disabledBackgroundColor:
-                  isDark ? pageBackground : const Color(0xFFF0F2F6),
+                  disabledBackgroundColor: isDark
+                      ? pageBackground
+                      : const Color(0xFFF0F2F6),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
@@ -666,10 +685,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // RETRY BUTTON
           if (profileError != null) ...[
             const SizedBox(height: 10),
+
             TextButton.icon(
               onPressed: () => _loadForUser(currentUser),
-              icon: Icon(Icons.refresh),
-              label: Text('Retry'),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
             ),
           ],
 
@@ -709,9 +729,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Row(
             children: [
               if (desktop) ...[
-                Icon(icon, size: 20, color: accentColor),
+                Icon(
+                  icon,
+                  size: 20,
+                  color: accentColor,
+                ),
                 const SizedBox(width: 12),
               ],
+
               Expanded(
                 child: Text(
                   title,
@@ -721,6 +746,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+
               Icon(
                 Icons.chevron_right,
                 color: secondaryText,
@@ -741,7 +767,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? pageBackground : const Color(0xFFF8FAFF),
+        color: isDark
+            ? pageBackground
+            : const Color(0xFFF8FAFF),
         borderRadius: BorderRadius.circular(
           desktop ? 12 : 20,
         ),
@@ -780,7 +808,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         fontSize: 14,
                       ),
                     ),
-                    SizedBox(height: 5),
+
+                    const SizedBox(height: 5),
+
                     Text(
                       'Get announcement alerts and appointment '
                           'reminders on your device.',
@@ -809,10 +839,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : secondaryText,
                 size: 17,
               ),
+
               const SizedBox(width: 7),
+
               Expanded(
                 child: Text(
-                  phoneNotificationsReady
+                  checkingPhoneNotifications
+                      ? 'Checking notification status...'
+                      : phoneNotificationsReady
                       ? 'Notification enabled on this device'
                       : 'Push notifications not set up yet',
                   style: TextStyle(
@@ -833,10 +867,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 44,
             child: ElevatedButton.icon(
               onPressed: enablingPhoneNotifications ||
+                  checkingPhoneNotifications ||
                   currentUser == null
                   ? null
                   : _enablePhoneNotifications,
-              icon: enablingPhoneNotifications
+              icon: (enablingPhoneNotifications || checkingPhoneNotifications)
                   ? const SizedBox(
                 width: 18,
                 height: 18,
@@ -851,7 +886,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : Icons.notifications_active_outlined,
               ),
               label: Text(
-                enablingPhoneNotifications
+                checkingPhoneNotifications
+                    ? 'Checking...'
+                    : enablingPhoneNotifications
                     ? 'Enabling...'
                     : phoneNotificationsReady
                     ? 'Refresh Notification Token'
@@ -884,7 +921,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // =====================================================
-  // PREFERENCES
+  // APPEARANCE SETTINGS
   // =====================================================
 
   Widget _appearanceCard(bool desktop) {
@@ -913,7 +950,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: scheme.primary,
                 size: 24,
               ),
+
               const SizedBox(width: 12),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment:
@@ -927,7 +966,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: scheme.onSurface,
                       ),
                     ),
+
                     const SizedBox(height: 5),
+
                     Text(
                       'Customize your app theme',
                       style: TextStyle(
@@ -958,28 +999,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     RadioListTile<ThemeMode>(
                       value: ThemeMode.light,
                       activeColor: scheme.primary,
-                      secondary: Icon(
+                      secondary: const Icon(
                         Icons.light_mode_outlined,
                       ),
-                      title: Text('Light mode'),
+                      title: const Text('Light mode'),
                     ),
 
                     RadioListTile<ThemeMode>(
                       value: ThemeMode.dark,
                       activeColor: scheme.primary,
-                      secondary: Icon(
+                      secondary: const Icon(
                         Icons.dark_mode_outlined,
                       ),
-                      title: Text('Dark mode'),
+                      title: const Text('Dark mode'),
                     ),
 
                     RadioListTile<ThemeMode>(
                       value: ThemeMode.system,
                       activeColor: scheme.primary,
-                      secondary: Icon(
+                      secondary: const Icon(
                         Icons.devices_outlined,
                       ),
-                      title: Text('System default'),
+                      title: const Text('System default'),
                     ),
                   ],
                 ),
@@ -991,15 +1032,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // =====================================================
+  // PREFERENCES
+  // =====================================================
+
   Widget _preferences(bool desktop) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(desktop ? 20 : 0),
       decoration: BoxDecoration(
-        color: desktop ? cardBackground : Colors.transparent,
+        color: desktop
+            ? cardBackground
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         border: desktop
-            ? Border.all(color: borderColor, width: 1.5)
+            ? Border.all(
+          color: borderColor,
+          width: 1.5,
+        )
             : null,
       ),
       child: Column(
@@ -1043,6 +1093,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.notifications_outlined,
                     color: accentColor,
                   ),
+
                   const SizedBox(width: 12),
                 ],
 
@@ -1051,8 +1102,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
                     children: [
-                      Text('Notification preferences'),
-                      SizedBox(height: 6),
+                      const Text(
+                        'Notification preferences',
+                      ),
+
+                      const SizedBox(height: 6),
+
                       Text(
                         'Optional in-app alerts',
                         style: TextStyle(
@@ -1091,19 +1146,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           if (preferenceError != null) ...[
             const SizedBox(height: 8),
+
             Text(
               preferenceError!,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.redAccent,
                 fontSize: 12,
               ),
             ),
+
             TextButton.icon(
               onPressed: currentUser == null
                   ? null
-                  : () => _loadPreferences(currentUser!.uid),
-              icon: Icon(Icons.refresh, size: 18),
-              label: Text('Retry preferences'),
+                  : () => _loadPreferences(
+                currentUser!.uid,
+              ),
+              icon: const Icon(
+                Icons.refresh,
+                size: 18,
+              ),
+              label: const Text('Retry preferences'),
             ),
           ],
 
@@ -1138,28 +1200,92 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // =====================================================
-  // MOBILE GRADIENT HEADER
+  // UPDATED MOBILE GRADIENT HEADER
   // =====================================================
 
   Widget _mobileHeader() {
-    return _FlowingGradient(builder: (phase) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 24,
-      ),
-      decoration: BoxDecoration(
-        gradient: _breathingGradient(_primaryGradient, phase),
-      ),
-      child: Text(
-        'Profile & settings',
-        style: TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
+    return _FlowingGradient(
+      builder: (phase) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 22,
+          vertical: 22,
+        ),
+        decoration: BoxDecoration(
+          gradient: _breathingGradient(
+            _primaryGradient,
+            phase,
+          ),
+        ),
+        child: Row(
+          children: [
+            // PROFILE ICON
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(
+                  alpha: 0.16,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.person_outline_rounded,
+                color: Colors.white,
+                size: 27,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // HEADER TITLE
+            const Expanded(
+              child: Text(
+                'Profile & settings',
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  height: 1.2,
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 10),
+
+            // NOTIFICATION BELL
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: NotificationDot(
+                  child: IconButton(
+                    tooltip: 'Notifications',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                        const NotificationsScreen(),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.notifications_none,
+                      color: Color(0xFF071E42),
+                      size: 26,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-    ));
+    );
   }
 
   // =====================================================
@@ -1177,9 +1303,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             return SingleChildScrollView(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
                 children: [
                   if (!desktop) _mobileHeader(),
+
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       desktop ? 28 : 24,
@@ -1188,7 +1316,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       30,
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
                       children: [
                         // DESKTOP HEADER
                         if (desktop) ...[
@@ -1243,26 +1372,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               height: 54,
                               child: OutlinedButton.icon(
                                 onPressed: widget.onLogout,
-                                icon: Icon(
+                                icon: const Icon(
                                   Icons.logout,
                                   color: Colors.red,
                                 ),
-                                label: Text(
+                                label: const Text(
                                   'Log Out',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight:
+                                    FontWeight.bold,
                                     color: Colors.red,
                                   ),
                                 ),
-                                style: OutlinedButton.styleFrom(
+                                style:
+                                OutlinedButton.styleFrom(
                                   side: const BorderSide(
                                     color: Colors.red,
                                     width: 1.5,
                                   ),
-                                  shape: RoundedRectangleBorder(
+                                  shape:
+                                  RoundedRectangleBorder(
                                     borderRadius:
-                                    BorderRadius.circular(20),
+                                    BorderRadius.circular(
+                                      20,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1315,7 +1449,10 @@ class _ViewProfileDialog extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF253B60) : const Color(0xFFEAF1FF)),
+              color: Theme.of(context).brightness ==
+                  Brightness.dark
+                  ? const Color(0xFF253B60)
+                  : const Color(0xFFEAF1FF),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(
@@ -1324,24 +1461,32 @@ class _ViewProfileDialog extends StatelessWidget {
               size: 19,
             ),
           ),
+
           const SizedBox(width: 13),
 
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 SelectableText(
                   value,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1357,7 +1502,8 @@ class _ViewProfileDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor:
+      Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
       ),
@@ -1367,12 +1513,15 @@ class _ViewProfileDialog extends StatelessWidget {
             Icons.account_circle_outlined,
             color: Theme.of(context).colorScheme.primary,
           ),
-          SizedBox(width: 10),
+
+          const SizedBox(width: 10),
+
           Expanded(
             child: Text(
               'Student Profile',
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
+                color:
+                Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1384,11 +1533,16 @@ class _ViewProfileDialog extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
             children: [
               Text(
                 'Your registered student information',
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: TextStyle(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant,
+                ),
               ),
 
               const SizedBox(height: 16),
@@ -1399,8 +1553,15 @@ class _ViewProfileDialog extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: (Theme.of(context).brightness == Brightness.dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFF8FAFE)),
-                  border: Border.all(color: Theme.of(context).colorScheme.outline),
+                  color: Theme.of(context).brightness ==
+                      Brightness.dark
+                      ? Theme.of(context)
+                      .scaffoldBackgroundColor
+                      : const Color(0xFFF8FAFE),
+                  border: Border.all(
+                    color:
+                    Theme.of(context).colorScheme.outline,
+                  ),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Column(
@@ -1411,28 +1572,36 @@ class _ViewProfileDialog extends StatelessWidget {
                       name,
                       Icons.person_outline,
                     ),
+
                     const Divider(),
+
                     _info(
                       context,
                       'Student ID',
                       studentId,
                       Icons.badge_outlined,
                     ),
+
                     const Divider(),
+
                     _info(
                       context,
                       'Course',
                       course,
                       Icons.school_outlined,
                     ),
+
                     const Divider(),
+
                     _info(
                       context,
                       'Year Level',
                       year,
                       Icons.calendar_today_outlined,
                     ),
+
                     const Divider(),
+
                     _info(
                       context,
                       'Email Address',
@@ -1450,7 +1619,9 @@ class _ViewProfileDialog extends StatelessWidget {
                     'Contact the registrar office if you '
                     'need to correct your details.',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant,
                   fontSize: 12,
                   height: 1.5,
                 ),
@@ -1466,7 +1637,7 @@ class _ViewProfileDialog extends StatelessWidget {
             backgroundColor: _blue,
             foregroundColor: Colors.white,
           ),
-          child: Text('Close'),
+          child: const Text('Close'),
         ),
       ],
     );
@@ -1569,7 +1740,9 @@ class _ChangePasswordDialogState
                   Icons.check_circle,
                   color: Colors.green,
                 ),
+
                 SizedBox(width: 10),
+
                 Expanded(
                   child: Text('Updated Successfully'),
                 ),
@@ -1659,6 +1832,7 @@ class _ChangePasswordDialogState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // CURRENT PASSWORD
                 TextFormField(
                   controller: currentController,
                   obscureText: !showCurrent,
@@ -1679,6 +1853,7 @@ class _ChangePasswordDialogState
 
                 const SizedBox(height: 16),
 
+                // NEW PASSWORD
                 TextFormField(
                   controller: newController,
                   obscureText: !showNew,
@@ -1710,6 +1885,7 @@ class _ChangePasswordDialogState
 
                 const SizedBox(height: 16),
 
+                // CONFIRM NEW PASSWORD
                 TextFormField(
                   controller: confirmController,
                   obscureText: !showConfirm,
@@ -1762,26 +1938,44 @@ class _ChangePasswordDialogState
   }
 }
 
-// Animates only the selected gradient surfaces, not the whole screen.
+// =====================================================
+// ENHANCED BREATHING ANIMATION
+// =====================================================
+
+// Animates only the selected gradient surfaces,
+// not the whole screen.
+
 class _FlowingGradient extends StatefulWidget {
   final Widget Function(double phase) builder;
-  const _FlowingGradient({required this.builder});
+
+  const _FlowingGradient({
+    required this.builder,
+  });
 
   @override
-  State<_FlowingGradient> createState() => _FlowingGradientState();
+  State<_FlowingGradient> createState() =>
+      _FlowingGradientState();
 }
 
 class _FlowingGradientState extends State<_FlowingGradient>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+  late final AnimationController _controller =
+  AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 10),
+    duration: const Duration(seconds: 7),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
+
+    final disableAnimations =
+        MediaQuery.of(context).disableAnimations;
+
+    final tickerEnabled =
+        TickerMode.valuesOf(context).enabled;
+
+    if (disableAnimations || !tickerEnabled) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
@@ -1796,18 +1990,35 @@ class _FlowingGradientState extends State<_FlowingGradient>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, child) => widget.builder(_controller.value),
-  );
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return widget.builder(_controller.value);
+      },
+    );
+  }
 }
 
-Gradient _breathingGradient(LinearGradient gradient, double phase) {
-  final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
+// =====================================================
+// BREATHING GRADIENT COLORS
+// =====================================================
+
+Gradient _breathingGradient(
+    LinearGradient gradient,
+    double phase,
+    ) {
+  final breath =
+      (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
+
   return LinearGradient(
-    colors: gradient.colors.map((color) =>
-    Color.lerp(color, const Color(0xFF102C78), breath * 0.25)!
-    ).toList(),
+    colors: gradient.colors.map((color) {
+      return Color.lerp(
+        color,
+        const Color(0xFF102C78),
+        breath * 0.55,
+      )!;
+    }).toList(),
     stops: gradient.stops,
     begin: gradient.begin,
     end: gradient.end,
