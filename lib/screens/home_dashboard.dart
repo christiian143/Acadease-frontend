@@ -3,6 +3,9 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/fcm_service.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import 'services_screen.dart';
@@ -38,6 +41,127 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   int selectedIndex = 0;
+  final LayerLink _profileLink = LayerLink();
+  bool _showNotificationHint = false;
+  bool _neverShowHint = false;
+  bool _focusNotificationSettings = false;
+  Timer? _hintTimer;
+
+  String _hintKey(String uid) => 'notification_hint_dismissed_$uid';
+
+  Future<void> _checkNotificationHint() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_hintKey(uid)) == true) return;
+      final enabled = await FcmService.isNotificationsEnabled();
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid ||
+          selectedIndex != 0 || enabled) return;
+      setState(() => _showNotificationHint = true);
+    } catch (e) {
+      debugPrint('Notification hint check: $e');
+    }
+  }
+
+  Future<void> _dismissNotificationHint() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final never = _neverShowHint;
+    setState(() => _showNotificationHint = false);
+    if (never && uid != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_hintKey(uid), true);
+      } catch (e) {
+        debugPrint('Notification hint preference: $e');
+      }
+    }
+  }
+
+  Future<void> _enableFromHint() async {
+    await _dismissNotificationHint();
+    if (!mounted) return;
+    setState(() {
+      _focusNotificationSettings = true;
+      selectedIndex = 3;
+    });
+  }
+
+  Widget _notificationHint(bool desktop) {
+    final width = math.min(310.0, MediaQuery.sizeOf(context).width - 32);
+    const surface = Color(0xFF2857D9);
+    final card = Material(
+      color: surface,
+      elevation: 8,
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: width,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(color: Colors.white24,
+                      borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.notifications_active_outlined, color: Colors.white),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Enable notifications', style: TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15))),
+                IconButton(tooltip: 'Close', onPressed: _dismissNotificationHint,
+                    icon: Icon(Icons.close, color: Colors.white, size: 20)),
+              ]),
+              const SizedBox(height: 10),
+              Text('Never miss appointment reminders and announcements.',
+                  style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: ElevatedButton(
+                onPressed: _enableFromHint,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.white,
+                    foregroundColor: surface, shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9))),
+                child: const Text('Enable notifications'),
+              )),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _neverShowHint,
+                activeColor: Colors.white,
+                checkColor: surface,
+                side: const BorderSide(color: Colors.white, width: 1.5),
+                onChanged: (value) => setState(() => _neverShowHint = value ?? false),
+                title: const Text('Never show again', style: TextStyle(fontSize: 12, color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return CompositedTransformFollower(
+      link: _profileLink,
+      showWhenUnlinked: false,
+      targetAnchor: desktop ? Alignment.centerRight : Alignment.topRight,
+      followerAnchor: desktop ? Alignment.centerLeft : Alignment.bottomRight,
+      offset: desktop ? const Offset(8, 0) : const Offset(-8, 0),
+      child: desktop
+          ? Row(mainAxisSize: MainAxisSize.min, children: [
+        Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+          Padding(padding: const EdgeInsets.only(left: 28), child: card),
+          Positioned(left: 0, child: CustomPaint(size: const Size(30, 32), painter: _HintArrow(const Color(0xFF2857D9), true))),
+        ]),
+      ])
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end,
+        children: [card, Padding(padding: const EdgeInsets.only(right: 22),
+            child: CustomPaint(size: const Size(26, 16), painter: _HintArrow(const Color(0xFF2857D9), false)))],
+      ),
+    );
+  }
+
 
   // ==========================================
   // COLORS
@@ -95,6 +219,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
   @override
   void initState() {
     super.initState();
+    _hintTimer = Timer(const Duration(seconds: 2), _checkNotificationHint);
 
     loadUpcomingAppointments();
     listenToLatestAnnouncement();
@@ -122,6 +247,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
   @override
   void dispose() {
+    _hintTimer?.cancel();
     announcementSubscription?.cancel();
     refreshTimer?.cancel();
     weatherTimer?.cancel();
@@ -524,6 +650,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
   void changePage(int index) {
     setState(() {
       selectedIndex = index;
+      _focusNotificationSettings = false;
+      _showNotificationHint = false;
     });
 
     if (index == 0) {
@@ -1929,7 +2057,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       ) {
     final isSelected = selectedIndex == index;
 
-    return Padding(
+    final item = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 4,
@@ -1989,6 +2117,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         ),
       ),
     );
+    return index == 3 ? CompositedTransformTarget(link: _profileLink, child: item) : item;
   }
 
   // ==========================================
@@ -2152,44 +2281,43 @@ class _HomeDashboardState extends State<HomeDashboard> {
           : inactiveNavColor,
     );
 
-    return Expanded(
-      child: InkWell(
-        onTap: () => changePage(index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+    final item = InkWell(
+      onTap: () => changePage(index),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: 12,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
 
-              // UNREAD ANNOUNCEMENT INDICATOR
-              index == 2
-                  ? AnnouncementDot(
-                child: iconWidget,
-              )
-                  : iconWidget,
+            // UNREAD ANNOUNCEMENT INDICATOR
+            index == 2
+                ? AnnouncementDot(
+              child: iconWidget,
+            )
+                : iconWidget,
 
-              const SizedBox(height: 5),
+            const SizedBox(height: 5),
 
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected
-                      ? blue
-                      : inactiveNavColor,
-                ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: isSelected
+                    ? blue
+                    : inactiveNavColor,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
+    return Expanded(child: index == 3 ? CompositedTransformTarget(link: _profileLink, child: item) : item);
   }
 
   // ==========================================
@@ -2840,6 +2968,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
       case 3:
         return ProfileScreen(
+          focusNotificationSettings: _focusNotificationSettings,
           onLogout: confirmLogout,
         );
 
@@ -2857,69 +2986,73 @@ class _HomeDashboardState extends State<HomeDashboard> {
     final isDesktop =
         MediaQuery.of(context).size.width >= 800;
 
-    return Scaffold(
-      backgroundColor: background,
+    return Stack(children: [
+      Scaffold(
+        backgroundColor: background,
 
-      // MAIN BODY
-      body: Row(
-        children: [
+        // MAIN BODY
+        body: Row(
+          children: [
 
-          // DESKTOP SIDEBAR
-          if (isDesktop)
-            buildSidebar(),
+            // DESKTOP SIDEBAR
+            if (isDesktop)
+              buildSidebar(),
 
-          // SELECTED SCREEN
-          Expanded(
-            child: buildSelectedScreen(isDesktop),
+            // SELECTED SCREEN
+            Expanded(
+              child: buildSelectedScreen(isDesktop),
+            ),
+          ],
+        ),
+
+        // MOBILE BOTTOM NAVIGATION
+        bottomNavigationBar: isDesktop
+            ? null
+            : Container(
+          decoration: BoxDecoration(
+            color: cardBackground,
+            border: Border(
+              top: BorderSide(
+                color: isDark ? borderColor : const Color(0xFFE5EAF3),
+                width: 1,
+              ),
+            ),
           ),
-        ],
-      ),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              children: [
+                buildNavItem(
+                  Icons.home_outlined,
+                  'Home',
+                  0,
+                ),
 
-      // MOBILE BOTTOM NAVIGATION
-      bottomNavigationBar: isDesktop
-          ? null
-          : Container(
-        decoration: BoxDecoration(
-          color: cardBackground,
-          border: Border(
-            top: BorderSide(
-              color: isDark ? borderColor : const Color(0xFFE5EAF3),
-              width: 1,
+                buildNavItem(
+                  Icons.description_outlined,
+                  'Services',
+                  1,
+                ),
+
+                buildNavItem(
+                  Icons.campaign_outlined,
+                  'Announcements',
+                  2,
+                ),
+
+                buildNavItem(
+                  Icons.person_outline,
+                  'Profile',
+                  3,
+                ),
+              ],
             ),
           ),
         ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              buildNavItem(
-                Icons.home_outlined,
-                'Home',
-                0,
-              ),
-
-              buildNavItem(
-                Icons.description_outlined,
-                'Services',
-                1,
-              ),
-
-              buildNavItem(
-                Icons.campaign_outlined,
-                'Announcements',
-                2,
-              ),
-
-              buildNavItem(
-                Icons.person_outline,
-                'Profile',
-                3,
-              ),
-            ],
-          ),
-        ),
       ),
-    );
+      if (_showNotificationHint && selectedIndex == 0)
+        Positioned.fill(child: Align(alignment: Alignment.topLeft, child: _notificationHint(isDesktop))),
+    ]);
   }
 }
 
@@ -3041,4 +3174,29 @@ Gradient _travelingGlowGradient(
     ],
     stops: const [0.0, 0.30, 1.0],
   );
+}
+
+class _HintArrow extends CustomPainter {
+  final Color color;
+  final bool desktop;
+  _HintArrow(this.color, this.desktop);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    if (desktop) {
+      path.moveTo(0, size.height / 2);
+      path.lineTo(size.width, 0);
+      path.lineTo(size.width, size.height);
+    } else {
+      path.moveTo(0, 0);
+      path.lineTo(size.width, 0);
+      path.lineTo(size.width / 2, size.height);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HintArrow oldDelegate) =>
+      color != oldDelegate.color || desktop != oldDelegate.desktop;
 }

@@ -24,10 +24,12 @@ const LinearGradient _primaryGradient = LinearGradient(
 
 class ProfileScreen extends StatefulWidget {
   final VoidCallback? onLogout;
+  final bool focusNotificationSettings;
 
   const ProfileScreen({
     super.key,
     this.onLogout,
+    this.focusNotificationSettings = false,
   });
 
   @override
@@ -35,6 +37,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final GlobalKey _notificationSettingsKey = GlobalKey();
+
   // ================= DYNAMIC THEME COLORS =================
 
   bool get isDark =>
@@ -91,6 +95,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
 
     _loadForUser(currentUser);
+    if (widget.focusNotificationSettings) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final target = _notificationSettingsKey.currentContext;
+        if (target != null) {
+          Scrollable.ensureVisible(target,
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeInOut,
+            alignment: 0.15,
+          );
+        }
+      });
+    }
   }
 
   @override
@@ -1172,7 +1189,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 14),
 
           // PHONE PUSH NOTIFICATIONS
-          _phoneNotificationCard(desktop),
+          KeyedSubtree(
+            key: _notificationSettingsKey,
+            child: _phoneNotificationCard(desktop),
+          ),
 
           const SizedBox(height: 14),
 
