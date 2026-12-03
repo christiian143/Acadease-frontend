@@ -1043,6 +1043,8 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Container(
+        width: double.infinity,
+        height: double.infinity,
         color: background,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -1056,10 +1058,14 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                 ? 2
                 : 1;
 
-            return SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            return Container(
+                alignment: isDesktop
+                    ? Alignment.topLeft
+                    : null,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (!isDesktop) mobileHeader(),
 
@@ -1074,15 +1080,38 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                       crossAxisAlignment:
                       CrossAxisAlignment.start,
                       children: [
-                        // ORIGINAL DESKTOP HEADER
+                        // ================= DESKTOP HEADER =================
+
                         if (isDesktop) ...[
-                          Text(
-                            'Announcements',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: navy,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: categoryBackground,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.campaign_outlined,
+                                  color: blue,
+                                  size: 27,
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              Expanded(
+                                child: Text(
+                                  'Announcements',
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                    color: navy,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
 
                           const SizedBox(height: 26),
@@ -1126,6 +1155,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                   ),
                 ],
               ),
+             )
             );
           },
         ),

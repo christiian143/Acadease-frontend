@@ -621,7 +621,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
 
-                        // ORIGINAL DESKTOP HEADER
+                    //============ DESKTOP HEADER ===========
 
                         if (isDesktop) ...[
                           const SizedBox(height: 6),
@@ -641,6 +641,25 @@ class _ServicesScreenState extends State<ServicesScreen> {
                                 ),
                                 const SizedBox(width: 8),
                               ],
+
+                              // DESKTOP HEADER ICON
+
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: lightBlue,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.description_outlined,
+                                  color: blue,
+                                  size: 25,
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
                               Expanded(
                                 child: Text(
                                   'Registrar Services',

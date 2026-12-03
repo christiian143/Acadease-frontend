@@ -1066,7 +1066,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
         const SizedBox(height: 5),
         Text(
-          'Firebase admin access verified',
+          'Admin access verified',
           style: TextStyle(
             color: brightGreen,
             fontSize: 12,

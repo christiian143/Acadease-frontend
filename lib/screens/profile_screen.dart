@@ -908,7 +908,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : enablingPhoneNotifications
                     ? 'Enabling...'
                     : phoneNotificationsReady
-                    ? 'Refresh Notification Token'
+                    ? 'Refresh Notification'
                     : 'Enable Notifications',
               ),
               style: ElevatedButton.styleFrom(
@@ -1340,16 +1340,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       CrossAxisAlignment.start,
                       children: [
                         // DESKTOP HEADER
+                        // ================= DESKTOP HEADER =================
+
                         if (desktop) ...[
                           const SizedBox(height: 6),
 
-                          Text(
-                            'Profile & settings',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: primaryText,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: softBlue,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.person_outline_rounded,
+                                  color: accentColor,
+                                  size: 27,
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              Expanded(
+                                child: Text(
+                                  'Profile & settings',
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryText,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
 
                           const SizedBox(height: 26),
