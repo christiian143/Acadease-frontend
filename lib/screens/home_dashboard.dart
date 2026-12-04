@@ -1,12 +1,7 @@
-import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../services/fcm_service.dart';
-import 'package:table_calendar/table_calendar.dart';
 
 import 'services_screen.dart';
 import 'announcement_screen.dart';
@@ -41,127 +36,6 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   int selectedIndex = 0;
-  final LayerLink _profileLink = LayerLink();
-  bool _showNotificationHint = false;
-  bool _neverShowHint = false;
-  bool _focusNotificationSettings = false;
-  Timer? _hintTimer;
-
-  String _hintKey(String uid) => 'notification_hint_dismissed_$uid';
-
-  Future<void> _checkNotificationHint() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_hintKey(uid)) == true) return;
-      final enabled = await FcmService.isNotificationsEnabled();
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid ||
-          selectedIndex != 0 || enabled) return;
-      setState(() => _showNotificationHint = true);
-    } catch (e) {
-      debugPrint('Notification hint check: $e');
-    }
-  }
-
-  Future<void> _dismissNotificationHint() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    final never = _neverShowHint;
-    setState(() => _showNotificationHint = false);
-    if (never && uid != null) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_hintKey(uid), true);
-      } catch (e) {
-        debugPrint('Notification hint preference: $e');
-      }
-    }
-  }
-
-  Future<void> _enableFromHint() async {
-    await _dismissNotificationHint();
-    if (!mounted) return;
-    setState(() {
-      _focusNotificationSettings = true;
-      selectedIndex = 3;
-    });
-  }
-
-  Widget _notificationHint(bool desktop) {
-    final width = math.min(310.0, MediaQuery.sizeOf(context).width - 32);
-    const surface = Color(0xFF2857D9);
-    final card = Material(
-      color: surface,
-      elevation: 8,
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        width: width,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(color: Colors.white24,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.notifications_active_outlined, color: Colors.white),
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: Text('Enable notifications', style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15))),
-                IconButton(tooltip: 'Close', onPressed: _dismissNotificationHint,
-                    icon: Icon(Icons.close, color: Colors.white, size: 20)),
-              ]),
-              const SizedBox(height: 10),
-              Text('Never miss appointment reminders and announcements.',
-                  style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
-              const SizedBox(height: 12),
-              SizedBox(width: double.infinity, child: ElevatedButton(
-                onPressed: _enableFromHint,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.white,
-                    foregroundColor: surface, shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(9))),
-                child: const Text('Enable notifications'),
-              )),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _neverShowHint,
-                activeColor: Colors.white,
-                checkColor: surface,
-                side: const BorderSide(color: Colors.white, width: 1.5),
-                onChanged: (value) => setState(() => _neverShowHint = value ?? false),
-                title: const Text('Never show again', style: TextStyle(fontSize: 12, color: Colors.white)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return CompositedTransformFollower(
-      link: _profileLink,
-      showWhenUnlinked: false,
-      targetAnchor: desktop ? Alignment.centerRight : Alignment.topRight,
-      followerAnchor: desktop ? Alignment.centerLeft : Alignment.bottomRight,
-      offset: desktop ? const Offset(8, 0) : const Offset(-8, 0),
-      child: desktop
-          ? Row(mainAxisSize: MainAxisSize.min, children: [
-        Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-          Padding(padding: const EdgeInsets.only(left: 28), child: card),
-          Positioned(left: 0, child: CustomPaint(size: const Size(30, 32), painter: _HintArrow(const Color(0xFF2857D9), true))),
-        ]),
-      ])
-          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end,
-        children: [card, Padding(padding: const EdgeInsets.only(right: 22),
-            child: CustomPaint(size: const Size(26, 16), painter: _HintArrow(const Color(0xFF2857D9), false)))],
-      ),
-    );
-  }
-
 
   // ==========================================
   // COLORS
@@ -219,7 +93,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
   @override
   void initState() {
     super.initState();
-    _hintTimer = Timer(const Duration(seconds: 2), _checkNotificationHint);
 
     loadUpcomingAppointments();
     listenToLatestAnnouncement();
@@ -247,7 +120,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
   @override
   void dispose() {
-    _hintTimer?.cancel();
     announcementSubscription?.cancel();
     refreshTimer?.cancel();
     weatherTimer?.cancel();
@@ -650,8 +522,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
   void changePage(int index) {
     setState(() {
       selectedIndex = index;
-      _focusNotificationSettings = false;
-      _showNotificationHint = false;
     });
 
     if (index == 0) {
@@ -699,161 +569,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
     final now = DateTime.now();
 
     DateTime selectedDate = now;
-    DateTime focusedDate = now;
-
-    final Map<String, String> disabledDates = {};
-    final Set<String> appointmentDates = {};
-
-    const red = Color(0xFFDC2626);
-    const green = Color(0xFF16A34A);
-
-    String dateKey(DateTime date) {
-      return '${date.year}-'
-          '${date.month.toString().padLeft(2, '0')}-'
-          '${date.day.toString().padLeft(2, '0')}';
-    }
-
-    // ==========================================
-    // LOAD CALENDAR DATA
-    // ==========================================
-
-    try {
-      final disabled = await ApiService.getDisabledDates();
-
-      for (final item in disabled) {
-        final date = item['date']?.toString();
-
-        if (date != null && item['disabled'] == true) {
-          disabledDates[date] =
-              item['reason']?.toString() ??
-                  'Registrar unavailable';
-        }
-      }
-
-      final appointments =
-      await ApiService.getMyAppointments();
-
-      for (final item in appointments) {
-        if (item is! Map) continue;
-
-        final appointment =
-        Map<String, dynamic>.from(item);
-
-        final status = (
-            appointment['status'] ?? ''
-        ).toString().trim().toLowerCase();
-
-        if (status != 'confirmed') continue;
-
-        final date = parseAppointmentDate(appointment);
-
-        if (date != null) {
-          appointmentDates.add(dateKey(date));
-        }
-      }
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Unable to load calendar data. Please try again.',
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    if (!mounted) return;
-
-    // ==========================================
-    // CALENDAR DIALOG
-    // ==========================================
 
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-
-            final monthlyDisabledDates =
-            disabledDates.entries.where((entry) {
-              final date = DateTime.tryParse(entry.key);
-
-              return date != null &&
-                  date.year == focusedDate.year &&
-                  date.month == focusedDate.month;
-            }).toList()
-              ..sort(
-                    (a, b) => a.key.compareTo(b.key),
-              );
-
-            // CUSTOM CALENDAR DATE DESIGN
-
-            Widget buildCalendarDay(DateTime day) {
-              final key = dateKey(day);
-
-              final isDisabled =
-              disabledDates.containsKey(key);
-
-              final hasAppointment =
-              appointmentDates.contains(key);
-
-              final isSelected =
-              isSameDay(selectedDate, day);
-
-              final isToday =
-              isSameDay(now, day);
-
-              Color dayBackground = Colors.transparent;
-              Color textColor = navy;
-
-              // Disabled dates have higher priority.
-              if (isDisabled) {
-                dayBackground = red;
-                textColor = Colors.white;
-              } else if (hasAppointment) {
-                dayBackground = green;
-                textColor = Colors.white;
-              } else if (isSelected) {
-                dayBackground = const Color(0xFF2857D9);
-                textColor = Colors.white;
-              } else if (isToday) {
-                dayBackground = lightBlue;
-                textColor = blue;
-              }
-
-              return Center(
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: dayBackground,
-                    shape: BoxShape.circle,
-                    border: isSelected
-                        ? Border.all(
-                      color: blue,
-                      width: 2,
-                    )
-                        : null,
-                  ),
-                  child: Text(
-                    '${day.day}',
-                    style: TextStyle(
-                      color: textColor,
-                      fontWeight: isSelected ||
-                          isDisabled ||
-                          hasAppointment
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ),
-              );
-            }
-
             return Dialog(
               backgroundColor: cardBackground,
               clipBehavior: Clip.antiAlias,
@@ -866,7 +587,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                  maxWidth: 420,
+                  maxWidth: 400,
                 ),
                 child: SingleChildScrollView(
                   child: Column(
@@ -875,17 +596,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     CrossAxisAlignment.start,
                     children: [
 
-                      // ==================================
-                      // GRADIENT HEADER
-                      // ==================================
-
+                      // NAVY CALENDAR HEADER
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
                           gradient: primaryGradient,
                         ),
                         padding: const EdgeInsets.fromLTRB(
-                          20, 14, 10, 14,
+                          20,
+                          14,
+                          10,
+                          14,
                         ),
                         child: Row(
                           children: [
@@ -922,299 +643,96 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         ),
                       ),
 
-                      // ==================================
                       // CALENDAR
-                      // ==================================
-
                       Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: TableCalendar(
-                          firstDay: DateTime(2020),
-                          lastDay: DateTime(2100, 12, 31),
-                          focusedDay: focusedDate,
-
-                          calendarFormat: CalendarFormat.month,
-
-                          availableCalendarFormats: const {
-                            CalendarFormat.month: 'Month',
-                          },
-
-                          selectedDayPredicate: (day) {
-                            return isSameDay(
-                              selectedDate,
-                              day,
-                            );
-                          },
-
-                          onDaySelected: (
-                              selectedDay,
-                              focusedDay,
-                              ) {
-                            setDialogState(() {
-                              selectedDate = selectedDay;
-                              focusedDate = focusedDay;
-                            });
-                          },
-
-                          onPageChanged: (focusedDay) {
-                            setDialogState(() {
-                              focusedDate = focusedDay;
-                            });
-                          },
-
-                          rowHeight: 42,
-                          daysOfWeekHeight: 28,
-
-                          headerStyle: HeaderStyle(
-                            formatButtonVisible: false,
-                            titleCentered: true,
-                            titleTextStyle: TextStyle(
-                              color: navy,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            leftChevronIcon: Icon(
-                              Icons.chevron_left,
-                              color: muted,
-                            ),
-                            rightChevronIcon: Icon(
-                              Icons.chevron_right,
-                              color: muted,
-                            ),
-                          ),
-
-                          daysOfWeekStyle: DaysOfWeekStyle(
-                            weekdayStyle: TextStyle(
-                              color: muted,
-                            ),
-                            weekendStyle: TextStyle(
-                              color: muted,
-                            ),
-                          ),
-
-                          calendarStyle: const CalendarStyle(
-                            outsideDaysVisible: false,
-                          ),
-
-                          calendarBuilders: CalendarBuilders(
-                            defaultBuilder: (
-                                context, day, focusedDay,
-                                ) {
-                              return buildCalendarDay(day);
-                            },
-
-                            todayBuilder: (
-                                context, day, focusedDay,
-                                ) {
-                              return buildCalendarDay(day);
-                            },
-
-                            selectedBuilder: (
-                                context, day, focusedDay,
-                                ) {
-                              return buildCalendarDay(day);
+                        padding: const EdgeInsets.fromLTRB(
+                          12,
+                          12,
+                          12,
+                          0,
+                        ),
+                        child: Theme(
+                          data: Theme.of(context),
+                          child: CalendarDatePicker(
+                            initialDate: now,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2100),
+                            onDateChanged: (date) {
+                              setDialogState(() {
+                                selectedDate = date;
+                              });
                             },
                           ),
                         ),
                       ),
 
-                      // ==================================
-                      // CALENDAR LEGEND
-                      // ==================================
-
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 10,
-                        ),
-                        child: Wrap(
-                          spacing: 18,
-                          runSpacing: 10,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.circle,
-                                  color: red,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Disabled date',
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.circle,
-                                  color: green,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'My appointment',
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // ==================================
-                      // DISABLED DATES SECTION
-                      // ==================================
-
+                      // SELECTED DATE
                       Container(
                         width: double.infinity,
                         margin: const EdgeInsets.fromLTRB(
-                          18, 8, 18, 18,
+                          18,
+                          0,
+                          18,
+                          18,
                         ),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF39252F)
-                              : const Color(0xFFFEF2F2),
+                          color: lightBlue,
                           borderRadius:
                           BorderRadius.circular(12),
-                          border: Border.all(
-                            color: red.withOpacity(0.20),
-                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.event_busy_outlined,
-                                  color: isDark
-                                      ? const Color(0xFFFCA5A5)
-                                      : red,
-                                  size: 22,
-                                ),
+                            Icon(
+                              Icons.event_outlined,
+                              color: blue,
+                              size: 22,
+                            ),
 
-                                const SizedBox(width: 10),
+                            const SizedBox(width: 12),
 
-                                Expanded(
-                                  child: Text(
-                                    'Disabled Dates',
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Selected date',
                                     style: TextStyle(
-                                      color: isDark
-                                          ? const Color(0xFFFCA5A5)
-                                          : red,
-                                      fontSize: 15,
+                                      color: muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 5),
+
+                                  Text(
+                                    MaterialLocalizations.of(
+                                      context,
+                                    ).formatFullDate(
+                                      selectedDate,
+                                    ),
+                                    style: TextStyle(
+                                      color: navy,
+                                      fontSize: 14,
                                       fontWeight:
                                       FontWeight.bold,
                                     ),
                                   ),
-                                ),
-
-                                Text(
-                                  '${monthlyDisabledDates.length}',
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            if (monthlyDisabledDates.isEmpty)
-                              Text(
-                                'No disabled dates this month.',
-                                style: TextStyle(
-                                  color: muted,
-                                  fontSize: 13,
-                                ),
+                                ],
                               ),
-
-                            ...monthlyDisabledDates.map(
-                                  (entry) {
-                                final date =
-                                DateTime.parse(entry.key);
-
-                                return Padding(
-                                  padding:
-                                  const EdgeInsets.only(
-                                    bottom: 12,
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                    children: [
-                                      const Padding(
-                                        padding: EdgeInsets.only(
-                                          top: 5,
-                                        ),
-                                        child: Icon(
-                                          Icons.circle,
-                                          color: red,
-                                          size: 9,
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 10),
-
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              MaterialLocalizations.of(
-                                                context,
-                                              ).formatFullDate(date),
-                                              style: TextStyle(
-                                                color: navy,
-                                                fontSize: 13,
-                                                fontWeight:
-                                                FontWeight.bold,
-                                              ),
-                                            ),
-
-                                            const SizedBox(height: 4),
-
-                                            Text(
-                                              entry.value,
-                                              style: TextStyle(
-                                                color: muted,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
                             ),
                           ],
                         ),
                       ),
 
-                      // ==================================
                       // CLOSE BUTTON
-                      // ==================================
-
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
-                          18, 0, 18, 18,
+                          18,
+                          0,
+                          18,
+                          18,
                         ),
                         child: SizedBox(
                           width: double.infinity,
@@ -1223,8 +741,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                               Navigator.pop(dialogContext);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                              const Color(0xFF2857D9),
+                              backgroundColor: const Color(0xFF2857D9),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               padding:
@@ -1323,23 +840,19 @@ class _HomeDashboardState extends State<HomeDashboard> {
     required Widget child,
     EdgeInsets padding = const EdgeInsets.all(24),
     bool isDesktop = false,
-    Color? customBackground,
-    Color? customBorder,
-    Gradient? customGradient,
+    Gradient? gradient,
   }) {
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: customGradient == null
-            ? customBackground ?? cardBackground
-            : null,
-        gradient: customGradient,
+        color: gradient == null ? cardBackground : null,
+        gradient: gradient,
         borderRadius: BorderRadius.circular(
           isDesktop ? 16 : 20,
         ),
         border: Border.all(
-          color: customBorder ?? borderColor,
+          color: borderColor,
           width: 1.5,
         ),
       ),
@@ -1359,8 +872,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
       }) {
     // DEFAULT COLORS
     List<Color> gradientColors = [
-      const Color(0xFFA9DDF8),
-      const Color(0xFFE8F7FF),
+      const Color(0xFFBAE6FD),
+      const Color(0xFFE0F7FF),
     ];
 
     Color iconColor = const Color(0xFF0369A1);
@@ -1369,24 +882,24 @@ class _HomeDashboardState extends State<HomeDashboard> {
     switch (title) {
       case 'Request Documents':
         gradientColors = [
-          const Color(0xFFA9DDF8),
-          const Color(0xFFE8F7FF),
+          const Color(0xFFBAE6FD),
+          const Color(0xFFE0F7FF),
         ];
         iconColor = const Color(0xFF0369A1);
         break;
 
       case 'View Announcements':
         gradientColors = [
-          const Color(0xFFF8C99B),
-          const Color(0xFFFFF2E2),
+          const Color(0xFFFED7AA),
+          const Color(0xFFFFF1D6),
         ];
         iconColor = const Color(0xFFC2410C);
         break;
 
       case 'My Requests':
         gradientColors = [
-          const Color(0xFFAEE9C7),
-          const Color(0xFFE9FAEF),
+          const Color(0xFFBBF7D0),
+          const Color(0xFFE9FBE4),
         ];
         iconColor = const Color(0xFF15803D);
         break;
@@ -1394,8 +907,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
       case 'Calendar':
       case 'School Calendar':
         gradientColors = [
-          const Color(0xFFD0C0FA),
-          const Color(0xFFF4EEFF),
+          const Color(0xFFDDD6FE),
+          const Color(0xFFF3E8FF),
         ];
         iconColor = const Color(0xFF7C3AED);
         break;
@@ -1405,20 +918,20 @@ class _HomeDashboardState extends State<HomeDashboard> {
     if (isDark) {
       switch (title) {
         case 'View Announcements':
-          gradientColors = const [Color(0xFF50321F), Color(0xFF30251F)];
+          gradientColors = const [Color(0xFF542B16), Color(0xFF38251D)];
           iconColor = const Color(0xFFFDBA74);
           break;
         case 'My Requests':
-          gradientColors = const [Color(0xFF174B3D), Color(0xFF172F2B)];
+          gradientColors = const [Color(0xFF164536), Color(0xFF19352D)];
           iconColor = const Color(0xFF86EFAC);
           break;
         case 'Calendar':
         case 'School Calendar':
-          gradientColors = const [Color(0xFF403166), Color(0xFF27233E)];
+          gradientColors = const [Color(0xFF3D2B65), Color(0xFF2B2445)];
           iconColor = const Color(0xFFC4B5FD);
           break;
         default:
-          gradientColors = const [Color(0xFF194660), Color(0xFF192D42)];
+          gradientColors = const [Color(0xFF164563), Color(0xFF1C334A)];
           iconColor = const Color(0xFF7DD3FC);
       }
     }
@@ -1427,146 +940,98 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDesktop ? 16 : 20,
     );
 
-    return _FlowingGradient(
-        duration: const Duration(seconds: 13),
-        builder: (phase) => Material(
-          color: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(
-              color: iconColor.withOpacity(isDark ? 0.32 : 0.20),
-              width: 1.0,
+    return Material(
+      color: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: iconColor.withOpacity(0.15),
+          width: 1.5,
+        ),
+      ),
+
+      // GRADIENT TILE BACKGROUND
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: gradientColors,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: radius,
+        ),
+
+        child: InkWell(
+          borderRadius: radius,
+
+          // TILE NAVIGATION
+          onTap: () {
+            if (title == 'My Requests') {
+              openMyRequests();
+            } else if (
+            title == 'Calendar' ||
+                title == 'School Calendar'
+            ) {
+              openCalendar();
+            } else {
+              changePage(index);
+            }
+          },
+
+          child: Padding(
+            padding: EdgeInsets.all(
+              isDesktop ? 18 : 16,
+            ),
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
+              children: [
+
+                // SERVICE ICON
+                Container(
+                  width: isDesktop ? 48 : 52,
+                  height: isDesktop ? 48 : 52,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.black.withOpacity(0.20) : Colors.white.withOpacity(0.65),
+                    borderRadius:
+                    BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: isDesktop ? 25 : 28,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                // SERVICE TITLE
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isDesktop ? 15 : 13,
+                      fontWeight: FontWeight.bold,
+                      color: navy,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-
-          // GRADIENT TILE BACKGROUND
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: _travelingGlowGradient(gradientColors, phase, isDark),
-              borderRadius: radius,
-            ),
-
-            child: InkWell(
-              borderRadius: radius,
-
-              // TILE NAVIGATION
-              onTap: () {
-                if (title == 'My Requests') {
-                  openMyRequests();
-                } else if (
-                title == 'Calendar' ||
-                    title == 'School Calendar'
-                ) {
-                  openCalendar();
-                } else {
-                  changePage(index);
-                }
-              },
-
-              child: Padding(
-                padding: EdgeInsets.all(
-                  isDesktop ? 18 : 16,
-                ),
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-                  children: [
-
-                    // SERVICE ICON
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          width: isDesktop ? 48 : 52,
-                          height: isDesktop ? 48 : 52,
-                          decoration: BoxDecoration(
-                            color: isDark ? iconColor.withOpacity(0.12) : Colors.white.withOpacity(0.72),
-                            border: Border.all(color: iconColor.withOpacity(isDark ? 0.25 : 0.12)),
-                            borderRadius:
-                            BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            icon,
-                            color: iconColor,
-                            size: isDesktop ? 25 : 28,
-                          ),
-                        ),
-
-                        Icon(Icons.arrow_outward_rounded,
-                            size: 16, color: iconColor.withOpacity(0.85)),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // SERVICE TITLE
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: isDesktop ? 15 : 13,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                          color: navy,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ));
+        ),
+      ),
+    );
   }
 
   // ==========================================
   // MOBILE AT A GLANCE CARD
   // ==========================================
-
-  LinearGradient? glanceGradient(String label) {
-    final List<Color> colors;
-    if (label.startsWith('Upcoming appointment')) {
-      colors = isDark
-          ? const [Color(0xFF164536), Color(0xFF19352D)]
-          : const [Color(0xFFBBF7D0), Color(0xFFE9FBE4)];
-    } else if (label == 'Latest announcement') {
-      colors = isDark
-          ? const [Color(0xFF542B16), Color(0xFF38251D)]
-          : const [Color(0xFFFED7AA), Color(0xFFFFF1D6)];
-    } else {
-      return null;
-    }
-    return LinearGradient(
-      colors: colors,
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-  }
-
-  Color glanceIconColor(String label) {
-    if (label.startsWith('Upcoming appointment')) {
-      return isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
-    }
-    if (label == 'Latest announcement') {
-      return isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
-    }
-    return blue;
-  }
-
-  Color glanceIconBackground(String label) {
-    if (label.startsWith('Upcoming appointment')) {
-      return isDark ? const Color(0xFF14532D) : const Color(0xFFF0FDF4);
-    }
-    if (label == 'Latest announcement') {
-      return isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED);
-    }
-    return softIconBackground;
-  }
 
   Widget mobileGlanceCard({
     required IconData icon,
@@ -1577,156 +1042,145 @@ class _HomeDashboardState extends State<HomeDashboard> {
     VoidCallback? onTap,
   }) {
     return Material(
-      color: glanceGradient(label) == null ? cardBackground : Colors.transparent,
-
+      color: cardBackground,
       clipBehavior: Clip.antiAlias,
-
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: label.startsWith('Upcoming appointment')
-              ? (isDark
-              ? const Color(0xFF285440)
-              : const Color(0xFFA9F3BC))
-              : borderColor,
+          color: borderColor,
           width: 1.5,
         ),
       ),
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: glanceGradient(label),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            children: [
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment:
+          CrossAxisAlignment.start,
+          children: [
 
-              // FULL-WIDTH CARD HEADER
-              Ink(
-                width: double.infinity,
-                color: Colors.transparent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      color: glanceIconColor(label),
-                      size: 22,
+            // FULL-WIDTH LIGHT BLUE HEADER
+            Ink(
+              width: double.infinity,
+              color: lightBlue,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 14,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    color: blue,
+                    size: 22,
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: blue,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                  ),
+                ],
+              ),
+            ),
 
-                    const SizedBox(width: 10),
+            // CARD CONTENT
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+                children: [
 
-                    Expanded(
+                  // TITLE
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: navy,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // SUBTITLE
+                  Text(
+                    subtitle,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+
+                  // APPOINTMENT STATUS
+                  if (status != null) ...[
+                    const SizedBox(height: 14),
+
+                    Container(
+                      padding:
+                      const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: lightBlue,
+                        borderRadius:
+                        BorderRadius.circular(30),
+                      ),
                       child: Text(
-                        label,
+                        status,
                         style: TextStyle(
                           color: blue,
-                          fontSize: 13,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ],
-                ),
-              ),
 
-              // CARD CONTENT
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
+                  // VIEW DETAILS
+                  if (onTap != null) ...[
+                    const SizedBox(height: 18),
 
-                    // TITLE
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: navy,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // SUBTITLE
-                    Text(
-                      subtitle,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-
-                    // APPOINTMENT STATUS
-                    if (status != null) ...[
-                      const SizedBox(height: 14),
-
-                      Container(
-                        padding:
-                        const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: lightBlue,
-                          borderRadius:
-                          BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          status,
+                    Row(
+                      mainAxisAlignment:
+                      MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          'View details',
                           style: TextStyle(
                             color: blue,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                    ],
 
-                    // VIEW DETAILS
-                    if (onTap != null) ...[
-                      const SizedBox(height: 18),
+                        const SizedBox(width: 5),
 
-                      Row(
-                        mainAxisAlignment:
-                        MainAxisAlignment.end,
-                        children: [
-                          Text(
-                            'View details',
-                            style: TextStyle(
-                              color: blue,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(width: 5),
-
-                          Icon(
-                            Icons.arrow_forward_ios,
-                            size: 13,
-                            color: blue,
-                          ),
-                        ],
-                      ),
-                    ],
+                        Icon(
+                          Icons.arrow_forward_ios,
+                          size: 13,
+                          color: blue,
+                        ),
+                      ],
+                    ),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1749,15 +1203,18 @@ class _HomeDashboardState extends State<HomeDashboard> {
       borderRadius: BorderRadius.circular(16),
       child: dashboardCard(
         isDesktop: true,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? (label == 'Latest announcement'
+              ? const [Color(0xFF542B16), Color(0xFF38251D)]
+              : const [Color(0xFF164536), Color(0xFF19352D)])
+              : (label == 'Latest announcement'
+              ? const [Color(0xFFFFE7CC), Color(0xFFFFF7EA)]
+              : const [Color(0xFFBBF7D0), Color(0xFFE9FBE4)]),
+        ),
         padding: const EdgeInsets.all(20),
-
-        customGradient: glanceGradient(label),
-
-        customBorder: label.startsWith('Upcoming appointment')
-            ? (isDark
-            ? const Color(0xFF285440)
-            : const Color(0xFFD8ECDF))
-            : null,
         child: Column(
           crossAxisAlignment:
           CrossAxisAlignment.start,
@@ -1768,13 +1225,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: glanceIconBackground(label),
+                    color: softIconBackground,
                     borderRadius:
                     BorderRadius.circular(12),
                   ),
                   child: Icon(
                     icon,
-                    color: glanceIconColor(label),
+                    color: blue,
                     size: 22,
                   ),
                 ),
@@ -2057,7 +1514,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       ) {
     final isSelected = selectedIndex == index;
 
-    final item = Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 4,
@@ -2117,7 +1574,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
         ),
       ),
     );
-    return index == 3 ? CompositedTransformTarget(link: _profileLink, child: item) : item;
   }
 
   // ==========================================
@@ -2125,10 +1581,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildSidebar() {
-    return _FlowingGradient(builder: (phase) => Container(
+    return Container(
       width: 245,
       decoration: BoxDecoration(
-        gradient: _auroraGradient(phase),
+        gradient: primaryGradient,
       ),
       child: SafeArea(
         child: Column(
@@ -2220,7 +1676,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 horizontal: 12,
               ),
               child: Material(
-                color: const Color(0xFF2F5CDA),
+                color: const Color(0xFF2857D9),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -2234,7 +1690,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                       children: [
                         Icon(
                           Icons.logout,
-                          color: Color(0xFFD5676C),
+                          color: Color(0xFFDF787C),
                           size: 22,
                         ),
 
@@ -2243,7 +1699,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         Text(
                           'Log Out',
                           style: TextStyle(
-                            color: Color(0xFFD5676C),
+                            color: Color(0xFFDF787C),
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -2259,7 +1715,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ],
         ),
       ),
-    ));
+    );
   }
 
   // ==========================================
@@ -2281,43 +1737,44 @@ class _HomeDashboardState extends State<HomeDashboard> {
           : inactiveNavColor,
     );
 
-    final item = InkWell(
-      onTap: () => changePage(index),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 12,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    return Expanded(
+      child: InkWell(
+        onTap: () => changePage(index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: 12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
 
-            // UNREAD ANNOUNCEMENT INDICATOR
-            index == 2
-                ? AnnouncementDot(
-              child: iconWidget,
-            )
-                : iconWidget,
+              // UNREAD ANNOUNCEMENT INDICATOR
+              index == 2
+                  ? AnnouncementDot(
+                child: iconWidget,
+              )
+                  : iconWidget,
 
-            const SizedBox(height: 5),
+              const SizedBox(height: 5),
 
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: isSelected
-                    ? blue
-                    : inactiveNavColor,
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected
+                      ? blue
+                      : inactiveNavColor,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
-    return Expanded(child: index == 3 ? CompositedTransformTarget(link: _profileLink, child: item) : item);
   }
 
   // ==========================================
@@ -2486,84 +1943,82 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildMobileHeader() {
-    return _FlowingGradient(
-        duration: const Duration(seconds: 7),
-        builder: (phase) => Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: _breathingGradient(primaryGradient, phase),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 22,
-            vertical: 22,
-          ),
-          child: Row(
-            crossAxisAlignment:
-            CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: primaryGradient,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 22,
+        vertical: 22,
+      ),
+      child: Row(
+        crossAxisAlignment:
+        CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
 
-                    // CURRENT DATE
-                    Text(
-                      currentDate,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    // GREETING
-                    Text(
-                      greeting,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                // CURRENT DATE
+                Text(
+                  currentDate,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
 
-              const SizedBox(width: 8,),
+                const SizedBox(height: 8),
 
-              // WEATHER ICON
-              buildWeatherIcon(),
-
-              const SizedBox(width: 8,),
-
-              // NOTIFICATION BUTTON
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius:
-                  BorderRadius.circular(14),
+                // GREETING
+                Text(
+                  greeting,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                child: Center(
-                  child: NotificationDot(
-                    child: IconButton(
-                      tooltip: 'Notifications',
-                      onPressed: showNotifications,
-                      icon: Icon(
-                        Icons.notifications_none,
-                        color: headerNavy,
-                        size: 26,
-                      ),
-                    ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 8,),
+
+          // WEATHER ICON
+          buildWeatherIcon(),
+
+          const SizedBox(width: 8,),
+
+          // NOTIFICATION BUTTON
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+              BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: NotificationDot(
+                child: IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: showNotifications,
+                  icon: Icon(
+                    Icons.notifications_none,
+                    color: headerNavy,
+                    size: 26,
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ));
+        ],
+      ),
+    );
   }
 
   // ==========================================
@@ -2968,7 +2423,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
       case 3:
         return ProfileScreen(
-          focusNotificationSettings: _focusNotificationSettings,
           onLogout: confirmLogout,
         );
 
@@ -2986,217 +2440,68 @@ class _HomeDashboardState extends State<HomeDashboard> {
     final isDesktop =
         MediaQuery.of(context).size.width >= 800;
 
-    return Stack(children: [
-      Scaffold(
-        backgroundColor: background,
+    return Scaffold(
+      backgroundColor: background,
 
-        // MAIN BODY
-        body: Row(
-          children: [
+      // MAIN BODY
+      body: Row(
+        children: [
 
-            // DESKTOP SIDEBAR
-            if (isDesktop)
-              buildSidebar(),
+          // DESKTOP SIDEBAR
+          if (isDesktop)
+            buildSidebar(),
 
-            // SELECTED SCREEN
-            Expanded(
-              child: buildSelectedScreen(isDesktop),
-            ),
-          ],
-        ),
+          // SELECTED SCREEN
+          Expanded(
+            child: buildSelectedScreen(isDesktop),
+          ),
+        ],
+      ),
 
-        // MOBILE BOTTOM NAVIGATION
-        bottomNavigationBar: isDesktop
-            ? null
-            : Container(
-          decoration: BoxDecoration(
-            color: cardBackground,
-            border: Border(
-              top: BorderSide(
-                color: isDark ? borderColor : const Color(0xFFE5EAF3),
-                width: 1,
-              ),
+      // MOBILE BOTTOM NAVIGATION
+      bottomNavigationBar: isDesktop
+          ? null
+          : Container(
+        decoration: BoxDecoration(
+          color: cardBackground,
+          border: Border(
+            top: BorderSide(
+              color: isDark ? borderColor : const Color(0xFFE5EAF3),
+              width: 1,
             ),
           ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                buildNavItem(
-                  Icons.home_outlined,
-                  'Home',
-                  0,
-                ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              buildNavItem(
+                Icons.home_outlined,
+                'Home',
+                0,
+              ),
 
-                buildNavItem(
-                  Icons.description_outlined,
-                  'Services',
-                  1,
-                ),
+              buildNavItem(
+                Icons.description_outlined,
+                'Services',
+                1,
+              ),
 
-                buildNavItem(
-                  Icons.campaign_outlined,
-                  'Announcements',
-                  2,
-                ),
+              buildNavItem(
+                Icons.campaign_outlined,
+                'Announcements',
+                2,
+              ),
 
-                buildNavItem(
-                  Icons.person_outline,
-                  'Profile',
-                  3,
-                ),
-              ],
-            ),
+              buildNavItem(
+                Icons.person_outline,
+                'Profile',
+                3,
+              ),
+            ],
           ),
         ),
       ),
-      if (_showNotificationHint && selectedIndex == 0)
-        Positioned.fill(child: Align(alignment: Alignment.topLeft, child: _notificationHint(isDesktop))),
-    ]);
+    );
   }
-}
-
-
-// Animates only the selected gradient surfaces, not the whole screen.
-class _FlowingGradient extends StatefulWidget {
-  final Widget Function(double phase) builder;
-  final Duration duration;
-  const _FlowingGradient({
-    required this.builder,
-    this.duration = const Duration(seconds: 10),
-  });
-
-  @override
-  State<_FlowingGradient> createState() => _FlowingGradientState();
-}
-
-class _FlowingGradientState extends State<_FlowingGradient>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations || !TickerMode.of(context)) {
-      _controller.stop();
-      _controller.value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, child) => widget.builder(_controller.value),
-  );
-}
-
-// Enhanced mobile breathing: smooth, visible color changes.
-Gradient _breathingGradient(LinearGradient gradient, double phase) {
-  final breath = (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
-  return LinearGradient(
-    colors: gradient.colors.map((color) =>
-    Color.lerp(color, const Color(0xFF102C78), breath * 0.55)!
-    ).toList(),
-    stops: gradient.stops,
-    begin: gradient.begin,
-    end: gradient.end,
-    tileMode: gradient.tileMode,
-    transform: gradient.transform,
-  );
-}
-
-Gradient _auroraGradient(double phase) {
-  final angle = phase * 2 * math.pi;
-
-  return LinearGradient(
-    begin: Alignment(
-      math.sin(angle) * 1.2,
-      -1.0 + math.cos(angle) * 0.5,
-    ),
-    end: Alignment(
-      -math.sin(angle) * 1.2,
-      1.0 - math.cos(angle) * 0.5,
-    ),
-    colors: const [
-      Color(0xFF102C78),
-      Color(0xFF2857D9),
-      Color(0xFF1685C9),
-      Color(0xFF3276ED),
-      Color(0xFF183C9E),
-    ],
-    stops: [
-      0.0,
-      0.25 + math.sin(angle) * 0.08,
-      0.50 + math.cos(angle) * 0.08,
-      0.75 + math.sin(angle) * 0.08,
-      1.0,
-    ],
-  );
-}
-
-// Subtle white glow travels clockwise along the four corners.
-Gradient _travelingGlowGradient(
-    List<Color> colors,
-    double phase,
-    bool isDark,
-    ) {
-  const corners = [
-    Alignment.topLeft,
-    Alignment.topRight,
-    Alignment.bottomRight,
-    Alignment.bottomLeft,
-    Alignment.topLeft,
-  ];
-  final position = (phase % 1.0) * 4;
-  final segment = position.floor();
-  final center = Alignment.lerp(
-    corners[segment], corners[segment + 1], position - segment,
-  )!;
-  final base = Color.lerp(colors.first, colors.last, 0.20)!;
-  return RadialGradient(
-    center: center,
-    radius: 1.4,
-    colors: [
-      Color.lerp(base, Colors.white, isDark ? 0.07 : 0.30)!,
-      Color.lerp(base, Colors.white, isDark ? 0.025 : 0.12)!,
-      colors.last,
-    ],
-    stops: const [0.0, 0.30, 1.0],
-  );
-}
-
-class _HintArrow extends CustomPainter {
-  final Color color;
-  final bool desktop;
-  _HintArrow(this.color, this.desktop);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path();
-    if (desktop) {
-      path.moveTo(0, size.height / 2);
-      path.lineTo(size.width, 0);
-      path.lineTo(size.width, size.height);
-    } else {
-      path.moveTo(0, 0);
-      path.lineTo(size.width, 0);
-      path.lineTo(size.width / 2, size.height);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _HintArrow oldDelegate) =>
-      color != oldDelegate.color || desktop != oldDelegate.desktop;
 }

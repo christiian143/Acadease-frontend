@@ -440,6 +440,54 @@ class ApiService {
   }
 
   // ==========================================
+  // UPDATE STUDENT AVATAR
+  // ==========================================
+
+  static Future<Map<String, dynamic>> updateAvatar({
+    required String avatarId,
+  }) async {
+    if (avatarId.isNotEmpty &&
+        !RegExp(r'^(male|female)_0[1-5]$').hasMatch(avatarId)) {
+      throw Exception('Invalid avatar selection.');
+    }
+
+    final response = await http.patch(
+      Uri.parse('$baseUrl/auth/avatar'),
+      headers: await _getAuthHeaders(),
+      body: jsonEncode({
+        'avatar_id': avatarId,
+      }),
+    ).timeout(const Duration(seconds: 30));
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('Unable to update avatar. Please try again.');
+    }
+
+    if (response.statusCode == 200 &&
+        data is Map<String, dynamic> &&
+        data['avatar_id'] == avatarId) {
+      return data;
+    }
+
+    throw Exception(
+      data is Map
+          ? (data['detail']?.toString() ?? 'Unable to update avatar.')
+          : 'Unable to update avatar.',
+    );
+  }
+
+  // ==========================================
+  // REMOVE STUDENT AVATAR
+  // ==========================================
+
+  static Future<Map<String, dynamic>> removeAvatar() async {
+    return updateAvatar(avatarId: '');
+  }
+
+  // ==========================================
   // ADMIN LOGIN ACTIVITY
   // ==========================================
 

@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../services/fcm_service.dart';
+import '../services/api_service.dart';
 import '../theme/theme_controller.dart';
 import 'notifications_dot.dart';
 import 'notifications_screen.dart';
@@ -71,6 +72,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? loadedUid;
   Map<String, dynamic>? studentData;
 
+  static const _avatarIds = <String>[
+    'male_01', 'male_02', 'male_03', 'male_04', 'male_05',
+    'female_01', 'female_02', 'female_03', 'female_04', 'female_05',
+  ];
+  bool savingAvatar = false;
+
+  String? get avatarId {
+    final value = studentData?['avatar_id'];
+    return value is String && _avatarIds.contains(value) ? value : null;
+  }
+
   bool loadingProfile = true;
   String? profileError;
 
@@ -130,6 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() {
       studentData = null;
+      savingAvatar = false;
       profileError = null;
       loadingProfile = true;
 
@@ -500,21 +513,209 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // PROFILE CARD
   // =====================================================
 
-  Widget _avatar(bool desktop) {
+  Widget _avatarImage(String? id, double size) {
+    final fallback = Center(
+      child: Text(initials, style: TextStyle(
+        fontSize: size * 0.34, color: accentColor,
+        fontWeight: FontWeight.w600,
+      )),
+    );
     return Container(
-      width: desktop ? 66 : 112,
-      height: desktop ? 66 : 112,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: softBlue,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        initials,
-        style: TextStyle(
-          fontSize: desktop ? 25 : 36,
-          color: accentColor,
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: softBlue, shape: BoxShape.circle),
+      child: ClipOval(
+        child: id == null ? fallback : Image.asset(
+          'assets/avatars/$id.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
         ),
+      ),
+    );
+  }
+
+  Future<void> _chooseAvatar() async {
+    final uid = currentUser?.uid;
+    if (uid == null || uid != loadedUid || loadingProfile ||
+        studentData == null || savingAvatar) return;
+    String? selected = avatarId;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) {
+          final scheme = Theme.of(context).colorScheme;
+          return AlertDialog(
+            title: const Text('Choose your avatar'),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            content: SizedBox(
+              width: 420,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _avatarImage(selected, 90),
+                    const SizedBox(height: 12),
+                    const Text('Personalize your Acadease profile.'),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 340 ? 5 : 3;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
+                        itemCount: _avatarIds.length,
+                        itemBuilder: (context, index) {
+                          final id = _avatarIds[index];
+                          final active = selected == id;
+                          return Semantics(
+                            button: true,
+                            selected: active,
+                            label: 'Avatar ${index + 1}',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => updateDialog(() => selected = id),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: active ? scheme.primary : scheme.outline,
+                                    width: active ? 2 : 1,
+                                  ),
+                                ),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ClipOval(child: Image.asset(
+                                      'assets/avatars/$id.png', fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(Icons.person),
+                                    )),
+                                    if (active) Positioned(
+                                      right: 0, bottom: 0,
+                                      child: CircleAvatar(
+                                        radius: 10, backgroundColor: scheme.primary,
+                                        child: Icon(Icons.check, size: 14, color: scheme.onPrimary),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    }),
+                    if (avatarId != null) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.pop(dialogContext, ''),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Remove Avatar'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: scheme.error,
+                            side: BorderSide(color: scheme.error),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: selected == null || selected == avatarId ? null :
+                    () => Navigator.pop(dialogContext, selected),
+                style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+                child: const Text('Save Avatar'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (!mounted || currentUser?.uid != uid || loadedUid != uid ||
+        choice == null || savingAvatar) return;
+    final removing = choice.isEmpty;
+    if (removing) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (confirmContext) => AlertDialog(
+          title: const Text('Remove Avatar?'),
+          content: const Text(
+            'Your profile will display your initials instead.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(confirmContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(confirmContext, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(confirmContext).colorScheme.error,
+                foregroundColor: Theme.of(confirmContext).colorScheme.onError,
+              ),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted || loadedUid != uid ||
+          currentUser?.uid != uid || savingAvatar) return;
+    }
+    setState(() => savingAvatar = true);
+    try {
+      final result = removing
+          ? await ApiService.removeAvatar()
+          : await ApiService.updateAvatar(avatarId: choice);
+      if (!mounted || loadedUid != uid || currentUser?.uid != uid) return;
+      if (result['avatar_id'] != choice) throw Exception('Unexpected avatar response');
+      setState(() {
+        studentData = {...?studentData, 'avatar_id': choice};
+      });
+      _message(removing ? 'Avatar removed successfully.' : 'Avatar updated successfully.');
+    } catch (error) {
+      if (mounted && loadedUid == uid && currentUser?.uid == uid) {
+        _message(removing ? 'Unable to remove avatar. Please try again.' : 'Unable to save avatar. Please try again.');
+      }
+    } finally {
+      if (mounted && loadedUid == uid) setState(() => savingAvatar = false);
+    }
+  }
+
+  Widget _avatar(bool desktop) {
+    final size = desktop ? 66.0 : 112.0;
+    final canEdit = !loadingProfile && studentData != null && currentUser != null && !savingAvatar;
+    return SizedBox(
+      width: size, height: size,
+      child: Stack(
+        children: [
+          _avatarImage(avatarId, size),
+          Positioned(
+            right: 0, bottom: 0,
+            child: Material(
+              color: _blue,
+              shape: CircleBorder(side: BorderSide(color: cardBackground, width: 2)),
+              child: IconButton(
+                tooltip: 'Change avatar',
+                onPressed: canEdit ? _chooseAvatar : null,
+                padding: EdgeInsets.zero,
+                constraints: BoxConstraints.tightFor(width: desktop ? 28 : 36, height: desktop ? 28 : 36),
+                icon: savingAvatar
+                    ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Icon(Icons.edit_outlined, color: Colors.white, size: desktop ? 15 : 19),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
