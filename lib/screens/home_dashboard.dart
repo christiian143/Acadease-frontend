@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'services_screen.dart';
@@ -36,6 +37,21 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   int selectedIndex = 0;
+
+  late final Stream<User?> _avatarAuthStream =
+  FirebaseAuth.instance.authStateChanges();
+  String? _avatarStreamUid;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _avatarStream;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _studentAvatarStream(String uid) {
+    if (_avatarStreamUid != uid || _avatarStream == null) {
+      _avatarStreamUid = uid;
+      _avatarStream = FirebaseFirestore.instance.collection('students')
+          .where('uid', isEqualTo: uid).limit(1).snapshots();
+    }
+    return _avatarStream!;
+  }
+
 
   // ==========================================
   // COLORS
@@ -2109,39 +2125,91 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // STUDENT INFORMATION
   // ==========================================
 
+  Widget buildStudentAvatar(bool isDesktop) {
+    final size = isDesktop ? 76.0 : 60.0;
+    final names = widget.studentName.trim().split(RegExp(r'\s+'))
+        .where((name) => name.isNotEmpty).toList();
+    final initials = names.isEmpty ? 'S' : names.length == 1
+        ? names.first.substring(0, 1).toUpperCase()
+        : (names.first.substring(0, 1) + names.last.substring(0, 1)).toUpperCase();
+
+    Widget fallback() => Center(
+      child: Text(initials, style: TextStyle(
+        color: blue, fontSize: isDesktop ? 26 : 22,
+        fontWeight: FontWeight.bold,
+      )),
+    );
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: lightBlue, shape: BoxShape.circle),
+      clipBehavior: Clip.antiAlias,
+      child: StreamBuilder<User?>(
+        stream: _avatarAuthStream,
+        initialData: FirebaseAuth.instance.currentUser,
+        builder: (context, authSnapshot) {
+          final uid = authSnapshot.data?.uid;
+          if (uid == null) return fallback();
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            key: ValueKey(uid),
+            stream: _studentAvatarStream(uid),
+            builder: (context, snapshot) {
+              if (snapshot.hasError || !snapshot.hasData ||
+                  snapshot.data!.docs.isEmpty) return fallback();
+              final id = snapshot.data!.docs.first.data()['avatar_id'];
+              if (id is! String ||
+                  !RegExp(r'^(male|female)_0[1-5]$').hasMatch(id)) {
+                return fallback();
+              }
+              return Image.asset('assets/avatars/$id.png',
+                fit: BoxFit.cover, width: size, height: size,
+                errorBuilder: (context, error, stackTrace) => fallback(),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
   Widget buildStudentInfo(bool isDesktop) {
     return dashboardCard(
       isDesktop: isDesktop,
-      padding: EdgeInsets.all(
-        isDesktop ? 20 : 20,
-      ),
-      child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-
-          // STUDENT ID AND NAME
-          Text(
-            '${widget.studentId} · '
-                '${widget.studentName}',
-            softWrap: true,
-            style: TextStyle(
-              fontSize: isDesktop ? 18 : 16,
-              fontWeight: FontWeight.bold,
-              color: navy,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // COURSE AND YEAR LEVEL
-          Text(
-            '${widget.studentCourse} · '
-                '${widget.studentYear}',
-            softWrap: true,
-            style: TextStyle(
-              fontSize: isDesktop ? 14 : 13,
-              color: muted,
+          buildStudentAvatar(isDesktop),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${widget.studentId} · ${widget.studentName}',
+                    softWrap: true,
+                    style: TextStyle(
+                      fontSize: isDesktop ? 18 : 16,
+                      fontWeight: FontWeight.bold,
+                      color: navy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${widget.studentCourse} · ${widget.studentYear}',
+                    softWrap: true,
+                    style: TextStyle(
+                      fontSize: isDesktop ? 14 : 13,
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
