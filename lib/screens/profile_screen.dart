@@ -1109,7 +1109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : enablingPhoneNotifications
                     ? 'Enabling...'
                     : phoneNotificationsReady
-                    ? 'Refresh Notification'
+                    ? 'Refresh Notification Permission'
                     : 'Enable Notifications',
               ),
               style: ElevatedButton.styleFrom(
