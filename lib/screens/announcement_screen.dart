@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'notifications_screen.dart';
 import 'notifications_dot.dart';
@@ -1066,96 +1068,96 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!isDesktop) mobileHeader(),
+                    children: [
+                      if (!isDesktop) mobileHeader(),
 
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      isDesktop ? 28 : 22,
-                      isDesktop ? 26 : 20,
-                      isDesktop ? 28 : 22,
-                      25,
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        // ================= DESKTOP HEADER =================
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          isDesktop ? 28 : 22,
+                          isDesktop ? 26 : 20,
+                          isDesktop ? 28 : 22,
+                          25,
+                        ),
+                        child: Column(
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                          children: [
+                            // ================= DESKTOP HEADER =================
 
-                        if (isDesktop) ...[
-                          Row(
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: categoryBackground,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.campaign_outlined,
-                                  color: blue,
-                                  size: 27,
-                                ),
-                              ),
-
-                              const SizedBox(width: 12),
-
-                              Expanded(
-                                child: Text(
-                                  'Announcements',
-                                  style: TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.bold,
-                                    color: navy,
+                            if (isDesktop) ...[
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: categoryBackground,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      Icons.campaign_outlined,
+                                      color: blue,
+                                      size: 27,
+                                    ),
                                   ),
-                                ),
+
+                                  const SizedBox(width: 12),
+
+                                  Expanded(
+                                    child: Text(
+                                      'Announcements',
+                                      style: TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.bold,
+                                        color: navy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
+
+                              const SizedBox(height: 26),
                             ],
-                          ),
 
-                          const SizedBox(height: 26),
-                        ],
+                            // SEARCH LABEL
+                            Text(
+                              'Search announcements',
+                              style: TextStyle(
+                                fontSize: isDesktop ? 15 : 14,
+                                fontWeight: FontWeight.bold,
+                                color: navy,
+                              ),
+                            ),
 
-                        // SEARCH LABEL
-                        Text(
-                          'Search announcements',
-                          style: TextStyle(
-                            fontSize: isDesktop ? 15 : 14,
-                            fontWeight: FontWeight.bold,
-                            color: navy,
-                          ),
+                            SizedBox(
+                              height: isDesktop ? 10 : 12,
+                            ),
+
+                            // SEARCH FIELD
+                            searchField(isDesktop),
+
+                            SizedBox(
+                              height: isDesktop ? 18 : 20,
+                            ),
+
+                            // CATEGORY FILTERS
+                            categoryFilters(isDesktop),
+
+                            SizedBox(
+                              height: isDesktop ? 24 : 26,
+                            ),
+
+                            // ANNOUNCEMENT CARDS
+                            announcementList(
+                              isDesktop,
+                              columns,
+                            ),
+                          ],
                         ),
-
-                        SizedBox(
-                          height: isDesktop ? 10 : 12,
-                        ),
-
-                        // SEARCH FIELD
-                        searchField(isDesktop),
-
-                        SizedBox(
-                          height: isDesktop ? 18 : 20,
-                        ),
-
-                        // CATEGORY FILTERS
-                        categoryFilters(isDesktop),
-
-                        SizedBox(
-                          height: isDesktop ? 24 : 26,
-                        ),
-
-                        // ANNOUNCEMENT CARDS
-                        announcementList(
-                          isDesktop,
-                          columns,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-             )
+                )
             );
           },
         ),
@@ -1383,13 +1385,46 @@ class AnnouncementDetailScreen extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       // FULL ANNOUNCEMENT CONTENT
-                      SelectableText(
-                        content,
+                      SelectableLinkify(
+                        text: content,
+                        linkifiers: const [UrlLinkifier()],
+                        options: const LinkifyOptions(humanize: false),
                         style: TextStyle(
                           fontSize: 15,
                           height: 1.8,
                           color: navy,
                         ),
+                        linkStyle: TextStyle(
+                          color: blue,
+                          decoration: TextDecoration.underline,
+                          decorationColor: blue,
+                        ),
+                        onOpen: (link) async {
+                          final uri = Uri.tryParse(link.url);
+                          if (uri == null ||
+                              !['http', 'https'].contains(uri.scheme.toLowerCase()) ||
+                              uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Invalid web link.')),
+                            );
+                            return;
+                          }
+                          bool opened = false;
+                          try {
+                            opened = await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                              webOnlyWindowName: '_blank',
+                            );
+                          } catch (_) {
+                            opened = false;
+                          }
+                          if (!opened && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Unable to open link.')),
+                            );
+                          }
+                        },
                       ),
 
                       const SizedBox(height: 32),

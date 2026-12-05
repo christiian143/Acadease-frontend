@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/api_service.dart';
 import '../../theme/admin_theme.dart';
@@ -202,6 +204,42 @@ class _AdminAnnouncementsState
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> openAnnouncementLink(LinkableElement link) async {
+    final uri = Uri.tryParse(link.url);
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme.toLowerCase()) ||
+        uri.host.isEmpty) {
+      showMessage('Only valid HTTP and HTTPS links are supported.');
+      return;
+    }
+    try {
+      final opened = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_blank',
+      );
+      if (!opened) showMessage('Unable to open this link.');
+    } catch (_) {
+      showMessage('Unable to open this link.');
+    }
+  }
+
+  Widget linkedDescription(String content, Color color) {
+    return SelectableLinkify(
+      text: content,
+      options: const LinkifyOptions(humanize: false),
+      linkifiers: const [UrlLinkifier()],
+      onOpen: openAnnouncementLink,
+      style: TextStyle(color: color, fontSize: 13, height: 1.5),
+      linkStyle: TextStyle(
+        color: adminTheme.isDark
+            ? const Color(0xFF90CAF9)
+            : const Color(0xFF1565C0),
+        decoration: TextDecoration.underline,
       ),
     );
   }
@@ -786,6 +824,39 @@ class _AdminAnnouncementsState
                           },
                         ),
 
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: descriptionController,
+                          builder: (context, value, child) {
+                            if (value.text.trim().isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(top: 8),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: inputColor,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Live preview', style: TextStyle(
+                                    color: brightGreen,
+                                    fontWeight: FontWeight.bold,
+                                  )),
+                                  const SizedBox(height: 5),
+                                  Text('Click a link to test it before publishing.',
+                                      style: TextStyle(color: muted, fontSize: 12)),
+                                  const SizedBox(height: 10),
+                                  linkedDescription(value.text, textPrimary),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
                         const SizedBox(height: 15),
 
                         SwitchListTile(
@@ -1272,14 +1343,7 @@ class _AdminAnnouncementsState
 
           const SizedBox(height: 8),
 
-          Text(
-            announcement.description,
-            style: TextStyle(
-              color: muted,
-              fontSize: 13,
-              height: 1.5,
-            ),
-          ),
+          linkedDescription(announcement.description, muted),
 
           const SizedBox(height: 15),
 
