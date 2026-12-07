@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1053,8 +1054,17 @@ class _HomeDashboardState extends State<HomeDashboard> {
     String? status,
     VoidCallback? onTap,
   }) {
+    final isAnnouncement = label == 'Latest announcement';
+    final gradientColors = isDark
+        ? (isAnnouncement
+        ? const [Color(0xFF542B16), Color(0xFF38251D)]
+        : const [Color(0xFF164536), Color(0xFF19352D)])
+        : (isAnnouncement
+        ? const [Color(0xFFFFE7CC), Color(0xFFFFF7EA)]
+        : const [Color(0xFFBBF7D0), Color(0xFFE9FBE4)]);
+
     return Material(
-      color: cardBackground,
+      color: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
@@ -1063,136 +1073,149 @@ class _HomeDashboardState extends State<HomeDashboard> {
           width: 1.5,
         ),
       ),
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
-          children: [
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradientColors,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
+            children: [
 
-            // FULL-WIDTH LIGHT BLUE HEADER
-            Ink(
-              width: double.infinity,
-              color: lightBlue,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 14,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    color: blue,
-                    size: 22,
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: blue,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
+              // FULL-WIDTH TINTED HEADER
+              Ink(
+                width: double.infinity,
+                color: isDark
+                    ? gradientColors.first.withValues(alpha: 0.55)
+                    : (isAnnouncement
+                    ? const Color(0xFFFFDAB3)
+                    : const Color(0xFFA7EDBE)).withValues(alpha: 0.55),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      color: blue,
+                      size: 22,
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-            // CARD CONTENT
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
+                    const SizedBox(width: 10),
 
-                  // TITLE
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: navy,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // SUBTITLE
-                  Text(
-                    subtitle,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
-                  ),
-
-                  // APPOINTMENT STATUS
-                  if (status != null) ...[
-                    const SizedBox(height: 14),
-
-                    Container(
-                      padding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: lightBlue,
-                        borderRadius:
-                        BorderRadius.circular(30),
-                      ),
+                    Expanded(
                       child: Text(
-                        status,
+                        label,
                         style: TextStyle(
                           color: blue,
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ],
+                ),
+              ),
 
-                  // VIEW DETAILS
-                  if (onTap != null) ...[
-                    const SizedBox(height: 18),
+              // CARD CONTENT
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
 
-                    Row(
-                      mainAxisAlignment:
-                      MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'View details',
+                    // TITLE
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: navy,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // SUBTITLE
+                    Text(
+                      subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+
+                    // APPOINTMENT STATUS
+                    if (status != null) ...[
+                      const SizedBox(height: 14),
+
+                      Container(
+                        padding:
+                        const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: lightBlue,
+                          borderRadius:
+                          BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          status,
                           style: TextStyle(
                             color: blue,
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ],
 
-                        const SizedBox(width: 5),
+                    // VIEW DETAILS
+                    if (onTap != null) ...[
+                      const SizedBox(height: 18),
 
-                        Icon(
-                          Icons.arrow_forward_ios,
-                          size: 13,
-                          color: blue,
-                        ),
-                      ],
-                    ),
+                      Row(
+                        mainAxisAlignment:
+                        MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            'View details',
+                            style: TextStyle(
+                              color: blue,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          const SizedBox(width: 5),
+
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 13,
+                            color: blue,
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2691,3 +2714,4 @@ class _DashboardAuraPainter extends CustomPainter {
           oldDelegate.tileColors != tileColors ||
           oldDelegate.tileAccent != tileAccent;
 }
+

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -463,65 +462,50 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
   // ==========================================
 
   Widget mobileHeader() {
-    return _FlowingGradient(
-      builder: (phase) => Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: _breathingGradient(
-            const LinearGradient(
-              colors: [
-                Color(0xFF2857D9),
-                Color(0xFF559BFF),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+    return _AnimatedDashboardGradient(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 22,
+        vertical: 22,
+      ),
+      child: Row(
+        children: [
+          // ANNOUNCEMENT ICON
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
             ),
-            phase,
+            child: const Icon(
+              Icons.campaign_outlined,
+              color: Colors.white,
+              size: 27,
+            ),
           ),
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 22,
-          vertical: 22,
-        ),
-        child: Row(
-          children: [
-            // ANNOUNCEMENT ICON
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.campaign_outlined,
+
+          const SizedBox(width: 12),
+
+          // HEADER TITLE
+          const Expanded(
+            child: Text(
+              'Announcements',
+              maxLines: 2,
+              style: TextStyle(
                 color: Colors.white,
-                size: 27,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                height: 1.2,
               ),
             ),
+          ),
 
-            const SizedBox(width: 12),
+          const SizedBox(width: 10),
 
-            // HEADER TITLE
-            const Expanded(
-              child: Text(
-                'Announcements',
-                maxLines: 2,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
-                ),
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            // NOTIFICATION BELL
-            notificationButton(),
-          ],
-        ),
+          // NOTIFICATION BELL
+          notificationButton(),
+        ],
       ),
     );
   }
@@ -1465,46 +1449,45 @@ class AnnouncementDetailScreen extends StatelessWidget {
   }
 }
 
-// ==========================================
-// ENHANCED BREATHING ANIMATION
-// ==========================================
+// Animated background only; dashboard content is not rebuilt each frame.
+class _AnimatedDashboardGradient extends StatefulWidget {
+  final double? width;
+  final EdgeInsetsGeometry? padding;
+  final Widget child;
 
-class _FlowingGradient extends StatefulWidget {
-  final Widget Function(double phase) builder;
-
-  const _FlowingGradient({
-    required this.builder,
+  const _AnimatedDashboardGradient({
+    this.width,
+    this.padding,
+    required this.child,
   });
 
   @override
-  State<_FlowingGradient> createState() =>
-      _FlowingGradientState();
+  State<_AnimatedDashboardGradient> createState() =>
+      _AnimatedDashboardGradientState();
 }
 
-class _FlowingGradientState extends State<_FlowingGradient>
+class _AnimatedDashboardGradientState
+    extends State<_AnimatedDashboardGradient>
     with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
 
-  late final AnimationController _controller =
-  AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 7),
-  );
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-
-    final disableAnimations =
-        MediaQuery.of(context).disableAnimations;
-
-    final tickerEnabled =
-        TickerMode.valuesOf(context).enabled;
-
-    if (disableAnimations || !tickerEnabled) {
+    if (MediaQuery.of(context).disableAnimations) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
-      _controller.repeat();
+      _controller.repeat(reverse: true);
     }
   }
 
@@ -1518,36 +1501,58 @@ class _FlowingGradientState extends State<_FlowingGradient>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
+      child: widget.child,
       builder: (context, child) {
-        return widget.builder(_controller.value);
+        final t = Curves.easeInOut.transform(_controller.value);
+        return CustomPaint(
+          painter: _DashboardAuraPainter(t),
+          child: Container(
+            width: widget.width,
+            padding: widget.padding,
+            child: child,
+          ),
+        );
       },
     );
   }
 }
 
-// ==========================================
-// BREATHING GRADIENT COLORS
-// ==========================================
+// Soft moving light fields, painted behind the dashboard content.
+class _DashboardAuraPainter extends CustomPainter {
+  final double t;
+  const _DashboardAuraPainter(this.t);
 
-Gradient _breathingGradient(
-    LinearGradient gradient,
-    double phase,
-    ) {
-  final breath =
-      (1.0 - math.cos(phase * 2 * math.pi)) / 2.0;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.drawRect(rect, Paint()..shader = LinearGradient(
+      colors: const [Color(0xFF173A9E), Color(0xFF2857D9), Color(0xFF397DE8)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).createShader(rect));
 
-  return LinearGradient(
-    colors: gradient.colors.map((color) {
-      return Color.lerp(
-        color,
-        const Color(0xFF102C78),
-        breath * 0.55,
-      )!;
-    }).toList(),
-    stops: gradient.stops,
-    begin: gradient.begin,
-    end: gradient.end,
-    tileMode: gradient.tileMode,
-    transform: gradient.transform,
-  );
+    void glow(Alignment center, double radius, Color color) {
+      canvas.drawRect(rect, Paint()..shader = RadialGradient(
+        center: center,
+        radius: radius,
+        colors: [color, color.withValues(alpha: 0.0)],
+        stops: const [0.0, 1.0],
+      ).createShader(rect));
+    }
+
+    glow(Alignment(-1.0 + 1.8 * t, -0.9 + 0.8 * t),
+        1.15, const Color(0xE0559BFF));
+    glow(Alignment(0.9 - 1.6 * t, 0.8 - 1.5 * t),
+        1.25, const Color(0xB046C8FF));
+    glow(Alignment(-0.7 + 1.3 * t, 1.0 - 0.6 * t),
+        0.95, const Color(0xB04A55F5));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashboardAuraPainter oldDelegate) =>
+      oldDelegate.t != t;
 }

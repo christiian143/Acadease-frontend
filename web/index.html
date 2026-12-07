@@ -36,6 +36,7 @@
   >
 
   <title>Acadease</title>
+  <meta name="acadease-version" content="BUILD_VERSION">
 
   <!-- PWA manifest -->
   <link rel="manifest" href="manifest.json?v=3">
@@ -77,6 +78,9 @@
     }
   })();
 </script>
+
+<!-- Acadease PWA update detection -->
+<script src="pwa_update.js" defer></script>
 
 <!-- Flutter application -->
 <script src="flutter_bootstrap.js" async></script>
