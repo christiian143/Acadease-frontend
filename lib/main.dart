@@ -28,16 +28,10 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // DEVICE-BASED AUTHENTICATION PERSISTENCE
+  // PERSISTENT AUTHENTICATION FOR MOBILE AND DESKTOP
   if (kIsWeb) {
-    final bool isMobile =
-        defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS;
-
     await FirebaseAuth.instance.setPersistence(
-      isMobile
-          ? Persistence.LOCAL
-          : Persistence.SESSION,
+      Persistence.LOCAL,
     );
   }
 
