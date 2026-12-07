@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'firebase_options.dart';
@@ -25,6 +27,13 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // INDEPENDENT AUTHENTICATION SESSIONS FOR WEB TABS
+  if (kIsWeb) {
+    await FirebaseAuth.instance.setPersistence(
+      Persistence.SESSION,
+    );
+  }
 
   // LOAD SAVED THEME
   await ThemeController.loadTheme();
@@ -87,7 +96,7 @@ class MyApp extends StatelessWidget {
           },
 
           // UNKNOWN ROUTES RETURN TO STUDENT LOGIN
-           onUnknownRoute: (settings) {
+          onUnknownRoute: (settings) {
             return MaterialPageRoute(
               builder: (context) =>
               const ServerConnectionScreen(

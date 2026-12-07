@@ -1373,8 +1373,27 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  String formatSlotRange(String time) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
+        caseSensitive: false).firstMatch(time.trim());
+    if (match == null) return time;
+    final hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    final period = match.group(3)?.toUpperCase();
+    if (minute > 59 || (period == null ? hour > 23 : hour < 1 || hour > 12)) {
+      return time;
+    }
+    final start = period == null ? hour : hour % 12 + (period == 'PM' ? 12 : 0);
+    String format(int h) {
+      h %= 24;
+      final displayHour = h % 12 == 0 ? 12 : h % 12;
+      return '${displayHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} ${h >= 12 ? 'PM' : 'AM'}';
+    }
+    return '${format(start)} - ${format(start + 1)}';
+  }
+
   Widget slotCard(Map<String, dynamic> slot) {
-    final time = textValue(slot['time']);
+    final time = formatSlotRange(textValue(slot['time']));
     final capacity = numberValue(slot['capacity']);
     final booked = numberValue(slot['booked']);
     final remaining = numberValue(slot['remaining']);
@@ -1403,7 +1422,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               children: [
                 Text(
                   time,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: textPrimary,
@@ -2045,3 +2064,4 @@ class _AdminAuroraSidebarState extends State<_AdminAuroraSidebar>
     );
   }
 }
+
