@@ -967,77 +967,73 @@ class _HomeDashboardState extends State<HomeDashboard> {
         ),
       ),
 
-      // GRADIENT TILE BACKGROUND
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: radius,
-        ),
+      // ANIMATED AURA TILE BACKGROUND
+      child: _AnimatedDashboardGradient(
+        tileColors: gradientColors,
+        tileAccent: iconColor,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
 
-        child: InkWell(
-          borderRadius: radius,
+            // TILE NAVIGATION
+            onTap: () {
+              if (title == 'My Requests') {
+                openMyRequests();
+              } else if (
+              title == 'Calendar' ||
+                  title == 'School Calendar'
+              ) {
+                openCalendar();
+              } else {
+                changePage(index);
+              }
+            },
 
-          // TILE NAVIGATION
-          onTap: () {
-            if (title == 'My Requests') {
-              openMyRequests();
-            } else if (
-            title == 'Calendar' ||
-                title == 'School Calendar'
-            ) {
-              openCalendar();
-            } else {
-              changePage(index);
-            }
-          },
+            child: Padding(
+              padding: EdgeInsets.all(
+                isDesktop ? 18 : 16,
+              ),
+              child: Column(
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+                mainAxisAlignment:
+                MainAxisAlignment.spaceBetween,
+                children: [
 
-          child: Padding(
-            padding: EdgeInsets.all(
-              isDesktop ? 18 : 16,
-            ),
-            child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
-              children: [
-
-                // SERVICE ICON
-                Container(
-                  width: isDesktop ? 48 : 52,
-                  height: isDesktop ? 48 : 52,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.black.withOpacity(0.20) : Colors.white.withOpacity(0.65),
-                    borderRadius:
-                    BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor,
-                    size: isDesktop ? 25 : 28,
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                // SERVICE TITLE
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: isDesktop ? 15 : 13,
-                      fontWeight: FontWeight.bold,
-                      color: navy,
+                  // SERVICE ICON
+                  Container(
+                    width: isDesktop ? 48 : 52,
+                    height: isDesktop ? 48 : 52,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.black.withOpacity(0.20) : Colors.white.withOpacity(0.65),
+                      borderRadius:
+                      BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: iconColor,
+                      size: isDesktop ? 25 : 28,
                     ),
                   ),
-                ),
-              ],
+
+                  const SizedBox(height: 10),
+
+                  // SERVICE TITLE
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isDesktop ? 15 : 13,
+                        fontWeight: FontWeight.bold,
+                        color: navy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1597,11 +1593,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildSidebar() {
-    return Container(
+    return _AnimatedDashboardGradient(
       width: 245,
-      decoration: BoxDecoration(
-        gradient: primaryGradient,
-      ),
       child: SafeArea(
         child: Column(
           children: [
@@ -1959,11 +1952,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
   // ==========================================
 
   Widget buildMobileHeader() {
-    return Container(
+    return _AnimatedDashboardGradient(
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: primaryGradient,
-      ),
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
         vertical: 22,
@@ -2572,4 +2562,132 @@ class _HomeDashboardState extends State<HomeDashboard> {
       ),
     );
   }
+}
+
+// Animated background only; dashboard content is not rebuilt each frame.
+class _AnimatedDashboardGradient extends StatefulWidget {
+  final double? width;
+  final EdgeInsetsGeometry? padding;
+  final Widget child;
+  final List<Color>? tileColors;
+  final Color? tileAccent;
+
+  const _AnimatedDashboardGradient({
+    this.width,
+    this.padding,
+    this.tileColors,
+    this.tileAccent,
+    required this.child,
+  });
+
+  @override
+  State<_AnimatedDashboardGradient> createState() =>
+      _AnimatedDashboardGradientState();
+}
+
+class _AnimatedDashboardGradientState
+    extends State<_AnimatedDashboardGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        return CustomPaint(
+          painter: _DashboardAuraPainter(t, widget.tileColors, widget.tileAccent),
+          child: Container(
+            width: widget.width,
+            padding: widget.padding,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+// Soft moving light fields, painted behind the dashboard content.
+class _DashboardAuraPainter extends CustomPainter {
+  final double t;
+  final List<Color>? tileColors;
+  final Color? tileAccent;
+  const _DashboardAuraPainter(this.t, this.tileColors, this.tileAccent);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.drawRect(rect, Paint()..shader = LinearGradient(
+      colors: tileColors ?? const [Color(0xFF173A9E), Color(0xFF2857D9), Color(0xFF397DE8)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).createShader(rect));
+
+    void glow(Alignment center, double radius, Color color) {
+      canvas.drawRect(rect, Paint()..shader = RadialGradient(
+        center: center,
+        radius: radius,
+        colors: [color, color.withOpacity(0.0)],
+        stops: const [0.0, 1.0],
+      ).createShader(rect));
+    }
+
+    if (tileColors != null && tileAccent != null) {
+      final dark = ThemeData.estimateBrightnessForColor(tileColors!.first) == Brightness.dark;
+      glow(Alignment(-1.2 + 2.4 * t, -0.8 + 1.4 * t),
+          1.1, tileAccent!.withOpacity(dark ? 0.38 : 0.29));
+      glow(Alignment(1.1 - 2.2 * t, 0.9 - 1.8 * t),
+          0.95, Colors.white.withOpacity(dark ? 0.12 : 0.65));
+      glow(Alignment(0.7 - 1.4 * t, -1.0 + 2.0 * t),
+          0.8, tileAccent!.withOpacity(dark ? 0.24 : 0.18));
+      canvas.restore();
+      return;
+    }
+
+    glow(Alignment(-1.0 + 1.8 * t, -0.9 + 0.8 * t),
+        1.15, const Color(0xE0559BFF));
+    glow(Alignment(0.9 - 1.6 * t, 0.8 - 1.5 * t),
+        1.25, const Color(0xB046C8FF));
+    glow(Alignment(-0.7 + 1.3 * t, 1.0 - 0.6 * t),
+        0.95, const Color(0xB04A55F5));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashboardAuraPainter oldDelegate) =>
+      oldDelegate.t != t ||
+          oldDelegate.tileColors != tileColors ||
+          oldDelegate.tileAccent != tileAccent;
 }
