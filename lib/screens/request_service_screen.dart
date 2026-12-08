@@ -2035,7 +2035,7 @@ class _RequestServiceScreenState extends State<RequestServiceScreen> {
 
                     // REMARKS
                     sectionLabel(
-                      'Additional instructions / remarks',
+                      'Additional instructions / remarks (Enter N/A if have you no remarks)',
                       isDesktop,
                     ),
 
