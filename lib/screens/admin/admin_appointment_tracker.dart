@@ -106,6 +106,12 @@ class _AdminAppointmentDotState extends State<AdminAppointmentDot> {
       },
       onError: (Object error) {
         debugPrint('Admin appointment dot reads error: $error');
+
+        if (!mounted) return;
+
+        setState(() {
+          _viewsLoaded = true;
+        });
       },
     );
     _refresh();

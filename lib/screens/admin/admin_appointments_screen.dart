@@ -544,6 +544,13 @@ class _AdminAppointmentsScreenState
 
   bool isNewAppointment(Map<String, dynamic> appointment) {
     final id = appointmentDocumentId(appointment);
+    final status = appointmentStatus(appointment);
+
+    // Only Confirmed appointments can display NEW.
+    if (status != 'Confirmed') {
+      return false;
+    }
+
     return id.isNotEmpty && !viewedAppointmentIds.contains(id);
   }
 
