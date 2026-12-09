@@ -297,6 +297,7 @@ class ApiService {
     required String requestDate,
     required String requestTime,
     String remarks = '',
+    String purposeOfRequest = '',
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments'),
@@ -306,6 +307,8 @@ class ApiService {
         'student_requestDate': requestDate,
         'student_requestTime': requestTime,
         'remarks': remarks,
+        'purpose_of_request': purposeOfRequest,
+        'additional_instructions': remarks,
       }),
     );
 

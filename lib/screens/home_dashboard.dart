@@ -586,6 +586,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     DateTime selectedDate = DateUtils.dateOnly(now);
     DateTime month = DateTime(now.year, now.month);
     final disabled = <String, String>{};
+    final disabledNotes = <String, String>{};
     final booked = <String>{};
     String? disabledError;
     String? bookedError;
@@ -602,6 +603,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
             final d = dayOf(row['date']);
             if (d != null && row['disabled'] == true) {
               disabled[key(d)] = (row['reason'] ?? '').toString();
+              disabledNotes[key(d)] = (row['notes'] ?? '').toString().trim();
             }
           }
         } catch (e) {
@@ -704,6 +706,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                           borderRadius: BorderRadius.circular(12),
                           onTap: !disabled.containsKey(selectedKey) ? null : () {
                             final reason = disabled[selectedKey] ?? '';
+                            final notes = disabledNotes[selectedKey] ?? '';
                             final dateLabel = local.formatFullDate(selectedDate);
                             showDialog<void>(
                               context: context,
@@ -728,6 +731,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
                                         const SizedBox(height: 8),
                                         SelectableText(reason.trim().isEmpty ? 'No reason provided.' : reason,
                                             style: TextStyle(color: navy, height: 1.5)),
+                                        if (notes.isNotEmpty) ...[
+                                          const SizedBox(height: 16),
+                                          Text('Additional notes', style: TextStyle(color: muted, fontSize: 13)),
+                                          const SizedBox(height: 8),
+                                          SelectableText(notes, style: TextStyle(color: navy, height: 1.5)),
+                                        ],
                                         const SizedBox(height: 16),
                                         Text('Please select another available date for your appointment.', style: TextStyle(color: muted)),
                                       ],

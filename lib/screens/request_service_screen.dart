@@ -1730,6 +1730,7 @@ class _RequestServiceScreenState extends State<RequestServiceScreen> {
         requestDate: appointmentDate,
         requestTime: appointmentTime,
         remarks: remarksController.text.trim(),
+        purposeOfRequest: selectedPurpose!.trim(),
       );
 
       if (!mounted) return;
