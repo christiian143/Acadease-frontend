@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -624,6 +625,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final type =
     (notification['type'] ?? '').toString();
 
+    final isCancelled = type == 'appointment_cancelled';
+
     return Material(
       color: unread
           ? unreadBackground
@@ -647,12 +650,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 width: isDesktop ? 44 : 40,
                 height: isDesktop ? 44 : 40,
                 decoration: BoxDecoration(
-                  color: iconBackground,
+                  color: isCancelled
+                      ? (isDark
+                      ? const Color(0xFF450A0A)
+                      : const Color(0xFFFEE2E2))
+                      : iconBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   getNotificationIcon(type),
-                  color: blue,
+                  color: isCancelled
+                      ? (isDark
+                      ? Colors.red.shade300
+                      : Colors.red.shade700)
+                      : blue,
                   size: 22,
                 ),
               ),

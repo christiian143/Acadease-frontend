@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -584,209 +583,244 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
   Future<void> openCalendar() async {
     final now = DateTime.now();
-
-    DateTime selectedDate = now;
-
+    DateTime selectedDate = DateUtils.dateOnly(now);
+    DateTime month = DateTime(now.year, now.month);
+    final disabled = <String, String>{};
+    final booked = <String>{};
+    String? disabledError;
+    String? bookedError;
+    String key(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    DateTime? dayOf(dynamic value) {
+      final d = parseDate(value);
+      return d == null ? null : DateUtils.dateOnly(d);
+    }
+    final loading = Future.wait<void>([
+          () async {
+        try {
+          final rows = await ApiService.getDisabledDates();
+          for (final row in rows) {
+            final d = dayOf(row['date']);
+            if (d != null && row['disabled'] == true) {
+              disabled[key(d)] = (row['reason'] ?? '').toString();
+            }
+          }
+        } catch (e) {
+          disabledError = 'Unable to load disabled dates.';
+          debugPrint('Calendar disabled dates: $e');
+        }
+      }(),
+          () async {
+        try {
+          final rows = await ApiService.getMyAppointments().timeout(const Duration(seconds: 30));
+          for (final row in rows.whereType<Map>()) {
+            if ((row['status'] ?? '').toString().trim().toLowerCase() != 'confirmed') continue;
+            final d = dayOf(row['student_requestDate'] ?? row['appointment_date'] ?? row['request_date']);
+            if (d != null) booked.add(key(d));
+          }
+        } catch (e) {
+          bookedError = 'Unable to load appointment dates.';
+          debugPrint('Calendar appointments: $e');
+        }
+      }(),
+    ]).then<void>((_) {});
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return Dialog(
-              backgroundColor: cardBackground,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: cardBackground,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                decoration: BoxDecoration(gradient: primaryGradient),
+                padding: const EdgeInsets.fromLTRB(20, 14, 10, 14),
+                child: Row(children: [
+                  const Icon(Icons.calendar_month_outlined, color: Colors.white),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Calendar', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))),
+                  IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close, color: Colors.white)),
+                ]),
               ),
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 24,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 400,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                    children: [
-
-                      // NAVY CALENDAR HEADER
-                      Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          gradient: primaryGradient,
-                        ),
-                        padding: const EdgeInsets.fromLTRB(
-                          20,
-                          14,
-                          10,
-                          14,
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.calendar_month_outlined,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            const Expanded(
-                              child: Text(
-                                'Calendar',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+              FutureBuilder<void>(
+                future: loading,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator());
+                  }
+                  return StatefulBuilder(builder: (context, update) {
+                    final offset = month.weekday % 7;
+                    final count = DateUtils.getDaysInMonth(month.year, month.month);
+                    final selectedKey = key(selectedDate);
+                    final local = MaterialLocalizations.of(context);
+                    const red = Color(0xFFDC2626);
+                    const green = Color(0xFF15803D);
+                    Widget legend(Color color, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                      const SizedBox(width: 5), Text(label, style: TextStyle(color: muted, fontSize: 11)),
+                    ]);
+                    return Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+                      if (disabledError != null) Text(disabledError!, style: const TextStyle(color: red)),
+                      if (bookedError != null) Text(bookedError!, style: const TextStyle(color: red)),
+                      Row(children: [
+                        Expanded(child: Text(local.formatMonthYear(month), style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16))),
+                        IconButton(tooltip: 'Previous month', onPressed: month.year == 2020 && month.month == 1 ? null : () => update(() { month = DateTime(month.year, month.month - 1); }), icon: const Icon(Icons.chevron_left)),
+                        IconButton(tooltip: 'Next month', onPressed: month.year == 2100 && month.month == 12 ? null : () => update(() { month = DateTime(month.year, month.month + 1); }), icon: const Icon(Icons.chevron_right)),
+                      ]),
+                      Row(children: ['S','M','T','W','T','F','S'].map((d) => Expanded(child: Center(child: Text(d, style: TextStyle(color: muted))))).toList()),
+                      const SizedBox(height: 8),
+                      GridView.builder(
+                        shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7),
+                        itemCount: ((offset + count + 6) ~/ 7) * 7,
+                        itemBuilder: (context, index) {
+                          final day = index - offset + 1;
+                          if (day < 1 || day > count) return const SizedBox.shrink();
+                          final d = DateTime(month.year, month.month, day);
+                          final k = key(d);
+                          final color = disabled.containsKey(k) ? red : booked.contains(k) ? green : null;
+                          final selected = k == selectedKey;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(30),
+                            onTap: () => update(() { selectedDate = d; }),
+                            child: Container(margin: const EdgeInsets.all(3), decoration: BoxDecoration(
+                              color: color, shape: BoxShape.circle,
+                              border: selected ? Border.all(color: blue, width: 2) : DateUtils.isSameDay(d, now) ? Border.all(color: muted) : null,
+                            ), alignment: Alignment.center, child: Text('$day', style: TextStyle(color: color != null ? Colors.white : navy, fontWeight: selected ? FontWeight.bold : FontWeight.normal))),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(spacing: 14, runSpacing: 8, children: [legend(red, 'Disabled date'), legend(green, 'Confirmed appointment')]),
+                      const SizedBox(height: 16),
+                      Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: !disabled.containsKey(selectedKey) ? null : () {
+                            final reason = disabled[selectedKey] ?? '';
+                            final dateLabel = local.formatFullDate(selectedDate);
+                            showDialog<void>(
+                              context: context,
+                              builder: (detailsContext) => AlertDialog(
+                                backgroundColor: cardBackground,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                title: Row(children: [
+                                  Icon(Icons.event_busy, color: isDark ? Colors.red.shade200 : red),
+                                  const SizedBox(width: 10),
+                                  const Expanded(child: Text('Office Closure')),
+                                ]),
+                                content: SizedBox(
+                                  width: 340,
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(dateLabel, style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+                                        const SizedBox(height: 16),
+                                        Text('Reason for closure', style: TextStyle(color: muted, fontSize: 13)),
+                                        const SizedBox(height: 8),
+                                        SelectableText(reason.trim().isEmpty ? 'No reason provided.' : reason,
+                                            style: TextStyle(color: navy, height: 1.5)),
+                                        const SizedBox(height: 16),
+                                        Text('Please select another available date for your appointment.', style: TextStyle(color: muted)),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-
-                            IconButton(
-                              tooltip: 'Close calendar',
-                              onPressed: () {
-                                Navigator.pop(dialogContext);
-                              },
-                              icon: const Icon(
-                                Icons.close,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // CALENDAR
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          12,
-                          12,
-                          12,
-                          0,
-                        ),
-                        child: Theme(
-                          data: Theme.of(context),
-                          child: CalendarDatePicker(
-                            initialDate: now,
-                            firstDate: DateTime(2020),
-                            lastDate: DateTime(2100),
-                            onDateChanged: (date) {
-                              setDialogState(() {
-                                selectedDate = date;
-                              });
-                            },
-                          ),
-                        ),
-                      ),
-
-                      // SELECTED DATE
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.fromLTRB(
-                          18,
-                          0,
-                          18,
-                          18,
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: lightBlue,
-                          borderRadius:
-                          BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.event_outlined,
-                              color: blue,
-                              size: 22,
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Selected date',
-                                    style: TextStyle(
-                                      color: muted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 5),
-
-                                  Text(
-                                    MaterialLocalizations.of(
-                                      context,
-                                    ).formatFullDate(
-                                      selectedDate,
-                                    ),
-                                    style: TextStyle(
-                                      color: navy,
-                                      fontSize: 14,
-                                      fontWeight:
-                                      FontWeight.bold,
-                                    ),
-                                  ),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(detailsContext), child: const Text('Close')),
                                 ],
                               ),
+                            );
+                          },
+                          child: Ink(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: disabled.containsKey(selectedKey)
+                                  ? (isDark
+                                  ? const Color(0xFF450A0A)
+                                  : const Color(0xFFFEE2E2))
+                                  : lightBlue,
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          ],
-                        ),
-                      ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Selected date',
+                                  style: TextStyle(
+                                    color: disabled.containsKey(selectedKey)
+                                        ? (isDark ? Colors.red.shade200 : Colors.red.shade700)
+                                        : muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
 
-                      // CLOSE BUTTON
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          18,
-                          0,
-                          18,
-                          18,
-                        ),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.pop(dialogContext);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2857D9),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding:
-                              const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text(
-                              'Close',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                                const SizedBox(height: 5),
+
+                                Text(
+                                  local.formatFullDate(selectedDate),
+                                  style: TextStyle(
+                                    color: disabled.containsKey(selectedKey)
+                                        ? (isDark ? Colors.red.shade100 : Colors.red.shade900)
+                                        : navy,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 5),
+
+                                Text(
+                                  disabled.containsKey(selectedKey)
+                                      ? 'Disabled: ${disabled[selectedKey]}'
+                                      : booked.contains(selectedKey)
+                                      ? 'Confirmed appointment'
+                                      : disabledError != null || bookedError != null
+                                      ? 'Date status unavailable'
+                                      : 'No confirmed appointment',
+                                  maxLines: disabled.containsKey(selectedKey) ? 2 : null,
+                                  overflow: disabled.containsKey(selectedKey) ? TextOverflow.ellipsis : null,
+                                  style: TextStyle(
+                                    color: disabled.containsKey(selectedKey)
+                                        ? (isDark ? Colors.red.shade200 : Colors.red.shade700)
+                                        : muted,
+                                  ),
+                                ),
+                                if (disabled.containsKey(selectedKey)) ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(child: Text('View full details', style: TextStyle(
+                                        color: isDark ? Colors.red.shade200 : Colors.red.shade700,
+                                        fontWeight: FontWeight.bold, fontSize: 13,
+                                      ))),
+                                      Icon(Icons.chevron_right, color: isDark ? Colors.red.shade200 : Colors.red.shade700),
+                                    ],
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                      const SizedBox(height: 16),
+                      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => Navigator.pop(dialogContext), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2857D9), foregroundColor: Colors.white), child: const Text('Close'))),
+                    ]));
+                  });
+                },
               ),
-            );
-          },
-        );
-      },
+            ]),
+          ),
+        ),
+      ),
     );
   }
 
@@ -2714,4 +2748,3 @@ class _DashboardAuraPainter extends CustomPainter {
           oldDelegate.tileColors != tileColors ||
           oldDelegate.tileAccent != tileAccent;
 }
-
